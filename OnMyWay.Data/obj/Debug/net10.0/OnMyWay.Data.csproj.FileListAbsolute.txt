@@ -1,0 +1,13 @@
+/home/faisal/Desktop/backend-portfolio/OnMyWay.Data/obj/Debug/net10.0/OnMyWay.Data.csproj.AssemblyReference.cache
+/home/faisal/Desktop/backend-portfolio/OnMyWay.Data/obj/Debug/net10.0/OnMyWay.Data.GeneratedMSBuildEditorConfig.editorconfig
+/home/faisal/Desktop/backend-portfolio/OnMyWay.Data/obj/Debug/net10.0/OnMyWay.Data.AssemblyInfoInputs.cache
+/home/faisal/Desktop/backend-portfolio/OnMyWay.Data/obj/Debug/net10.0/OnMyWay.Data.AssemblyInfo.cs
+/home/faisal/Desktop/backend-portfolio/OnMyWay.Data/obj/Debug/net10.0/OnMyWay.Data.csproj.CoreCompileInputs.cache
+/home/faisal/Desktop/backend-portfolio/OnMyWay.Data/obj/Debug/net10.0/OnMyWay.Data.sourcelink.json
+/home/faisal/Desktop/backend-portfolio/OnMyWay.Data/bin/Debug/net10.0/OnMyWay.Data.deps.json
+/home/faisal/Desktop/backend-portfolio/OnMyWay.Data/bin/Debug/net10.0/OnMyWay.Data.dll
+/home/faisal/Desktop/backend-portfolio/OnMyWay.Data/bin/Debug/net10.0/OnMyWay.Data.pdb
+/home/faisal/Desktop/backend-portfolio/OnMyWay.Data/obj/Debug/net10.0/OnMyWay.Data.dll
+/home/faisal/Desktop/backend-portfolio/OnMyWay.Data/obj/Debug/net10.0/refint/OnMyWay.Data.dll
+/home/faisal/Desktop/backend-portfolio/OnMyWay.Data/obj/Debug/net10.0/OnMyWay.Data.pdb
+/home/faisal/Desktop/backend-portfolio/OnMyWay.Data/obj/Debug/net10.0/ref/OnMyWay.Data.dll

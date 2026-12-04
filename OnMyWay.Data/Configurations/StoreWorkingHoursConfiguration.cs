@@ -1,0 +1,36 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using OnMyWay.Data.Entities;
+
+namespace OnMyWay.Data.Configurations;
+
+public class StoreWorkingHoursConfiguration : IEntityTypeConfiguration<StoreWorkingHours>
+{
+    public void Configure(EntityTypeBuilder<StoreWorkingHours> builder)
+    {
+        builder.ToTable("StoreWorkingHours");
+
+        builder.HasKey(x => x.Id);
+
+        builder.Property(x => x.StoreID)
+            .HasColumnType("int")
+            .IsRequired();
+
+        builder.Property(x => x.DayOfWeek)
+            .HasColumnType("tinyint")
+            .IsRequired();
+
+        builder.Property(x => x.OpensAt)
+            .HasColumnType("time")
+            .IsRequired();
+
+        builder.Property(x => x.ClosesAt)
+            .HasColumnType("time")
+            .IsRequired();
+
+        builder.HasOne(x => x.Store)
+            .WithMany(x => x.WorkingHours)
+            .HasForeignKey(x => x.StoreID)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
