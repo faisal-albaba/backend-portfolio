@@ -10,6 +10,13 @@ public class OptionGroupConfiguration : IEntityTypeConfiguration<OptionGroup>
     {
         builder.ToTable("OptionGroup");
 
+        builder.Property(optionGroup => optionGroup.CreatedAtUtc)
+            .HasDefaultValueSql("SYSUTCDATETIME()")
+            .HasPrecision(0);
+        builder.Property(optionGroup => optionGroup.UpdatedAtUtc).HasPrecision(0);
+        builder.Property(optionGroup => optionGroup.DeletedAtUtc).HasPrecision(0);
+        builder.HasQueryFilter(optionGroup => !optionGroup.IsDeleted);
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Name)

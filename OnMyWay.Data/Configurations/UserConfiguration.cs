@@ -10,6 +10,13 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
     {
         builder.ToTable("User");
 
+        builder.Property(user => user.CreatedAtUtc)
+            .HasDefaultValueSql("SYSUTCDATETIME()")
+            .HasPrecision(0);
+        builder.Property(user => user.UpdatedAtUtc).HasPrecision(0);
+        builder.Property(user => user.DeletedAtUtc).HasPrecision(0);
+        builder.HasQueryFilter(user => !user.IsDeleted);
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.PhoneNumber)

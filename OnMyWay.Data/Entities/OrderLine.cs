@@ -1,8 +1,7 @@
 namespace OnMyWay.Data.Entities;
 
-public class OrderLine
+public class OrderLine : BaseEntity
 {
-    public int Id { get; set; }
     public int ProductID { get; set; }
     public decimal PriceSnapshot { get; set; }
     public int OrderID { get; set; }

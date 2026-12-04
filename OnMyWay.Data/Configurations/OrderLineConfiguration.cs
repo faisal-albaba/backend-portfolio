@@ -10,6 +10,13 @@ public class OrderLineConfiguration : IEntityTypeConfiguration<OrderLine>
     {
         builder.ToTable("OrderLine");
 
+        builder.Property(orderLine => orderLine.CreatedAtUtc)
+            .HasDefaultValueSql("SYSUTCDATETIME()")
+            .HasPrecision(0);
+        builder.Property(orderLine => orderLine.UpdatedAtUtc).HasPrecision(0);
+        builder.Property(orderLine => orderLine.DeletedAtUtc).HasPrecision(0);
+        builder.HasQueryFilter(orderLine => !orderLine.IsDeleted);
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.ProductID)

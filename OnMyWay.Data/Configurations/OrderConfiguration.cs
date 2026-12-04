@@ -10,6 +10,13 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
     {
         builder.ToTable("Order");
 
+        builder.Property(order => order.CreatedAtUtc)
+            .HasDefaultValueSql("SYSUTCDATETIME()")
+            .HasPrecision(0);
+        builder.Property(order => order.UpdatedAtUtc).HasPrecision(0);
+        builder.Property(order => order.DeletedAtUtc).HasPrecision(0);
+        builder.HasQueryFilter(order => !order.IsDeleted);
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.PaymentMethod)

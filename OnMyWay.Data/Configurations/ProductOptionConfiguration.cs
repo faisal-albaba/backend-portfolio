@@ -10,6 +10,13 @@ public class ProductOptionConfiguration : IEntityTypeConfiguration<ProductOption
     {
         builder.ToTable("ProductOption");
 
+        builder.Property(productOption => productOption.CreatedAtUtc)
+            .HasDefaultValueSql("SYSUTCDATETIME()")
+            .HasPrecision(0);
+        builder.Property(productOption => productOption.UpdatedAtUtc).HasPrecision(0);
+        builder.Property(productOption => productOption.DeletedAtUtc).HasPrecision(0);
+        builder.HasQueryFilter(productOption => !productOption.IsDeleted);
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Name)
