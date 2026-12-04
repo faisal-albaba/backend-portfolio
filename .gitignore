@@ -1,4 +1,6 @@
    appsettings.json
    appsettings.*.json
    !appsettings.Example.json
+   bin/
+   obj/
    MyOwnSecretFolder/
