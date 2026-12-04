@@ -10,6 +10,13 @@ public class OrderProductOptionConfiguration : IEntityTypeConfiguration<OrderPro
     {
         builder.ToTable("OrderProductOption");
 
+        builder.Property(orderProductOption => orderProductOption.CreatedAtUtc)
+            .HasDefaultValueSql("SYSUTCDATETIME()")
+            .HasPrecision(0);
+        builder.Property(orderProductOption => orderProductOption.UpdatedAtUtc).HasPrecision(0);
+        builder.Property(orderProductOption => orderProductOption.DeletedAtUtc).HasPrecision(0);
+        builder.HasQueryFilter(orderProductOption => !orderProductOption.IsDeleted);
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.OrderLineID)

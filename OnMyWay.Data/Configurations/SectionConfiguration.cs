@@ -10,6 +10,13 @@ public class SectionConfiguration : IEntityTypeConfiguration<Section>
     {
         builder.ToTable("Section");
 
+        builder.Property(section => section.CreatedAtUtc)
+            .HasDefaultValueSql("SYSUTCDATETIME()")
+            .HasPrecision(0);
+        builder.Property(section => section.UpdatedAtUtc).HasPrecision(0);
+        builder.Property(section => section.DeletedAtUtc).HasPrecision(0);
+        builder.HasQueryFilter(section => !section.IsDeleted);
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Name)

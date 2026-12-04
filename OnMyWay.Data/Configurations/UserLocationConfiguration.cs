@@ -10,6 +10,13 @@ public class UserLocationConfiguration : IEntityTypeConfiguration<UserLocation>
     {
         builder.ToTable("UserLocation");
 
+        builder.Property(userLocation => userLocation.CreatedAtUtc)
+            .HasDefaultValueSql("SYSUTCDATETIME()")
+            .HasPrecision(0);
+        builder.Property(userLocation => userLocation.UpdatedAtUtc).HasPrecision(0);
+        builder.Property(userLocation => userLocation.DeletedAtUtc).HasPrecision(0);
+        builder.HasQueryFilter(userLocation => !userLocation.IsDeleted);
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.LocationName)

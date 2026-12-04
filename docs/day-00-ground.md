@@ -7,3 +7,7 @@
 ## Part 4
 
 **The Seeder wrote 56 rows** across 7 `Executed DbCommand` lines: 2 existence checks (Store, User) plus 5 insert batches (Coordinates/OptionGroup/ProductOption/Section/StoreType/User; Store/UserLocation; StoreSection; Product; ProductAndOptionGroup/ProductAndProductOption). One `SaveChangesAsync` saves all rows or none because EF Core wraps every insert in a single transaction — if any insert fails, the whole transaction rolls back and the database stays unchanged.
+
+## Part 5
+
+**Soft delete keeps Sarah's old orders whole because removing a product only flips `IsDeleted` to `1` and sets `DeletedAtUtc` — the product row itself stays in the table, so every `OrderLine` foreign key pointing at it remains valid, and historical orders still show the product exactly as it was.**

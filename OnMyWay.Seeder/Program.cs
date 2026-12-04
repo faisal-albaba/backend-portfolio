@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using OnMyWay.Data;
 using OnMyWay.Data.Entities;
 using OnMyWay.Data.Enums;
+using OnMyWay.Data.Interceptors;
 
 var builder = new ConfigurationBuilder()
     .AddJsonFile("appsettings.json", optional: false, reloadOnChange: false);
@@ -19,11 +20,12 @@ if (string.IsNullOrWhiteSpace(connectionString))
 var options = new DbContextOptionsBuilder<AppDbContext>()
     .UseSqlServer(connectionString)
     .LogTo(Console.WriteLine, new[] { DbLoggerCategory.Database.Command.Name }, LogLevel.Information)
+    .AddInterceptors(new AppSaveChangesInterceptor())
     .Options;
 
 using var context = new AppDbContext(options);
 
-if (context.Stores.Any() || context.Users.Any())
+if (context.Stores.IgnoreQueryFilters().Any() || context.Users.IgnoreQueryFilters().Any())
 {
     Console.WriteLine("The database is not empty, so the Seeder writes nothing.");
     return;
@@ -32,11 +34,11 @@ if (context.Stores.Any() || context.Users.Any())
 // ---------------------------------------------------------------------------
 // Coordinates (Longitude, Latitude) — one per address and per store
 // ---------------------------------------------------------------------------
-var sarahHomeCoords = new Coordinates { Longitude = 35.836104m, Latitude = 31.995012m, IsDeleted = false };
-var sarahWorkCoords = new Coordinates { Longitude = 35.898971m, Latitude = 31.972055m, IsDeleted = false };
-var omarHomeCoords = new Coordinates { Longitude = 35.861530m, Latitude = 31.956090m, IsDeleted = false };
-var grillHouseCoords = new Coordinates { Longitude = 35.841006m, Latitude = 31.993120m, IsDeleted = false };
-var freshMarketCoords = new Coordinates { Longitude = 35.870200m, Latitude = 31.990500m, IsDeleted = false };
+var sarahHomeCoords = new Coordinates { Longitude = 35.836104m, Latitude = 31.995012m };
+var sarahWorkCoords = new Coordinates { Longitude = 35.898971m, Latitude = 31.972055m };
+var omarHomeCoords = new Coordinates { Longitude = 35.861530m, Latitude = 31.956090m };
+var grillHouseCoords = new Coordinates { Longitude = 35.841006m, Latitude = 31.993120m };
+var freshMarketCoords = new Coordinates { Longitude = 35.870200m, Latitude = 31.990500m };
 
 // ---------------------------------------------------------------------------
 // Store types
@@ -134,11 +136,11 @@ var freshMarket = new Store
 // ---------------------------------------------------------------------------
 // Store sections (links stores to sections)
 // ---------------------------------------------------------------------------
-var grillBurgers = new StoreSection { Store = grillHouse, Section = burgers, IsDeleted = false };
-var grillSandwiches = new StoreSection { Store = grillHouse, Section = sandwiches, IsDeleted = false };
-var grillSides = new StoreSection { Store = grillHouse, Section = sides, IsDeleted = false };
-var grillDrinks = new StoreSection { Store = grillHouse, Section = drinks, IsDeleted = false };
-var freshDairy = new StoreSection { Store = freshMarket, Section = dairy, IsDeleted = false };
+var grillBurgers = new StoreSection { Store = grillHouse, Section = burgers };
+var grillSandwiches = new StoreSection { Store = grillHouse, Section = sandwiches };
+var grillSides = new StoreSection { Store = grillHouse, Section = sides };
+var grillDrinks = new StoreSection { Store = grillHouse, Section = drinks };
+var freshDairy = new StoreSection { Store = freshMarket, Section = dairy };
 
 // ---------------------------------------------------------------------------
 // Products
@@ -149,9 +151,7 @@ var classicBurger = new Product
     Store = grillHouse,
     Name = "Classic Burger",
     Price = 4.500m,
-    IsAvailable = true,
-    IsDeleted = false,
-    DeletedAt = null
+    IsAvailable = true
 };
 var chickenSandwich = new Product
 {
@@ -159,9 +159,7 @@ var chickenSandwich = new Product
     Store = grillHouse,
     Name = "Chicken Sandwich",
     Price = 3.750m,
-    IsAvailable = true,
-    IsDeleted = false,
-    DeletedAt = null
+    IsAvailable = true
 };
 var fries = new Product
 {
@@ -169,9 +167,7 @@ var fries = new Product
     Store = grillHouse,
     Name = "Fries",
     Price = 1.250m,
-    IsAvailable = true,
-    IsDeleted = false,
-    DeletedAt = null
+    IsAvailable = true
 };
 var cola = new Product
 {
@@ -179,9 +175,7 @@ var cola = new Product
     Store = grillHouse,
     Name = "Cola",
     Price = 0.750m,
-    IsAvailable = true,
-    IsDeleted = false,
-    DeletedAt = null
+    IsAvailable = true
 };
 var milk = new Product
 {
@@ -189,9 +183,7 @@ var milk = new Product
     Store = freshMarket,
     Name = "Milk",
     Price = 1.100m,
-    IsAvailable = true,
-    IsDeleted = false,
-    DeletedAt = null
+    IsAvailable = true
 };
 var eggs = new Product
 {
@@ -199,9 +191,7 @@ var eggs = new Product
     Store = freshMarket,
     Name = "Eggs",
     Price = 2.400m,
-    IsAvailable = false, // sold out
-    IsDeleted = false,
-    DeletedAt = null
+    IsAvailable = false // sold out
 };
 
 // ---------------------------------------------------------------------------
@@ -232,9 +222,7 @@ var classicBurgerSize = new ProductAndOptionGroup
     Product = classicBurger,
     MinQty = 1,
     MaxQty = 1,
-    IsRequired = true,
-    IsDeleted = false,
-    DeletedAt = null
+    IsRequired = true
 };
 var classicBurgerExtras = new ProductAndOptionGroup
 {
@@ -242,9 +230,7 @@ var classicBurgerExtras = new ProductAndOptionGroup
     Product = classicBurger,
     MinQty = 0,
     MaxQty = 3,
-    IsRequired = false,
-    IsDeleted = false,
-    DeletedAt = null
+    IsRequired = false
 };
 var classicBurgerSauce = new ProductAndOptionGroup
 {
@@ -252,9 +238,7 @@ var classicBurgerSauce = new ProductAndOptionGroup
     Product = classicBurger,
     MinQty = 0,
     MaxQty = 2,
-    IsRequired = false,
-    IsDeleted = false,
-    DeletedAt = null
+    IsRequired = false
 };
 var chickenSandwichSauce = new ProductAndOptionGroup
 {
@@ -262,9 +246,7 @@ var chickenSandwichSauce = new ProductAndOptionGroup
     Product = chickenSandwich,
     MinQty = 0,
     MaxQty = 2,
-    IsRequired = false,
-    IsDeleted = false,
-    DeletedAt = null
+    IsRequired = false
 };
 
 // ---------------------------------------------------------------------------
@@ -274,89 +256,67 @@ var classicBurgerRegular = new ProductAndProductOption
 {
     ProductOption = regular,
     Product = classicBurger,
-    Price = 0.000m,
-    IsDeleted = false,
-    DeletedAt = null
+    Price = 0.000m
 };
 var classicBurgerLarge = new ProductAndProductOption
 {
     ProductOption = large,
     Product = classicBurger,
-    Price = 1.500m,
-    IsDeleted = false,
-    DeletedAt = null
+    Price = 1.500m
 };
 var classicBurgerCheese = new ProductAndProductOption
 {
     ProductOption = cheese,
     Product = classicBurger,
-    Price = 0.500m,
-    IsDeleted = false,
-    DeletedAt = null
+    Price = 0.500m
 };
 var classicBurgerPickles = new ProductAndProductOption
 {
     ProductOption = pickles,
     Product = classicBurger,
-    Price = 0.000m,
-    IsDeleted = false,
-    DeletedAt = null
+    Price = 0.000m
 };
 var classicBurgerJalapenos = new ProductAndProductOption
 {
     ProductOption = jalapenos,
     Product = classicBurger,
-    Price = 0.350m,
-    IsDeleted = false,
-    DeletedAt = null
+    Price = 0.350m
 };
 var classicBurgerGarlic = new ProductAndProductOption
 {
     ProductOption = garlic,
     Product = classicBurger,
-    Price = 0.000m,
-    IsDeleted = false,
-    DeletedAt = null
+    Price = 0.000m
 };
 var classicBurgerKetchup = new ProductAndProductOption
 {
     ProductOption = ketchup,
     Product = classicBurger,
-    Price = 0.000m,
-    IsDeleted = false,
-    DeletedAt = null
+    Price = 0.000m
 };
 var classicBurgerSpicyMayo = new ProductAndProductOption
 {
     ProductOption = spicyMayo,
     Product = classicBurger,
-    Price = 0.000m,
-    IsDeleted = false,
-    DeletedAt = null
+    Price = 0.000m
 };
 var chickenSandwichGarlic = new ProductAndProductOption
 {
     ProductOption = garlic,
     Product = chickenSandwich,
-    Price = 0.000m,
-    IsDeleted = false,
-    DeletedAt = null
+    Price = 0.000m
 };
 var chickenSandwichKetchup = new ProductAndProductOption
 {
     ProductOption = ketchup,
     Product = chickenSandwich,
-    Price = 0.000m,
-    IsDeleted = false,
-    DeletedAt = null
+    Price = 0.000m
 };
 var chickenSandwichSpicyMayo = new ProductAndProductOption
 {
     ProductOption = spicyMayo,
     Product = chickenSandwich,
-    Price = 0.000m,
-    IsDeleted = false,
-    DeletedAt = null
+    Price = 0.000m
 };
 
 // ---------------------------------------------------------------------------

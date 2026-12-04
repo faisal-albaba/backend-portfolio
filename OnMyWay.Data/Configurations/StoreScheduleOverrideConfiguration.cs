@@ -10,6 +10,13 @@ public class StoreScheduleOverrideConfiguration : IEntityTypeConfiguration<Store
     {
         builder.ToTable("StoreScheduleOverride");
 
+        builder.Property(storeScheduleOverride => storeScheduleOverride.CreatedAtUtc)
+            .HasDefaultValueSql("SYSUTCDATETIME()")
+            .HasPrecision(0);
+        builder.Property(storeScheduleOverride => storeScheduleOverride.UpdatedAtUtc).HasPrecision(0);
+        builder.Property(storeScheduleOverride => storeScheduleOverride.DeletedAtUtc).HasPrecision(0);
+        builder.HasQueryFilter(storeScheduleOverride => !storeScheduleOverride.IsDeleted);
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.StoreID)

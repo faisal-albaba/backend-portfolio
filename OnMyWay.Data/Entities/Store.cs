@@ -1,8 +1,7 @@
 namespace OnMyWay.Data.Entities;
 
-public class Store
+public class Store : BaseEntity
 {
-    public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public bool IsWorking { get; set; }
     public int CoordinatesID { get; set; }

@@ -2,9 +2,8 @@ using OnMyWay.Data.Enums;
 
 namespace OnMyWay.Data.Entities;
 
-public class Order
+public class Order : BaseEntity
 {
-    public int Id { get; set; }
     public enPaymentMethod PaymentMethod { get; set; }
     public int StoreID { get; set; }
     public int UserID { get; set; }

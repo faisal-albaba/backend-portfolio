@@ -10,6 +10,13 @@ public class StoreDeliveryZoneConfiguration : IEntityTypeConfiguration<StoreDeli
     {
         builder.ToTable("StoreDeliveryZone");
 
+        builder.Property(storeDeliveryZone => storeDeliveryZone.CreatedAtUtc)
+            .HasDefaultValueSql("SYSUTCDATETIME()")
+            .HasPrecision(0);
+        builder.Property(storeDeliveryZone => storeDeliveryZone.UpdatedAtUtc).HasPrecision(0);
+        builder.Property(storeDeliveryZone => storeDeliveryZone.DeletedAtUtc).HasPrecision(0);
+        builder.HasQueryFilter(storeDeliveryZone => !storeDeliveryZone.IsDeleted);
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.StoreID)

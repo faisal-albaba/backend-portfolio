@@ -10,6 +10,13 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
     {
         builder.ToTable("Product");
 
+        builder.Property(product => product.CreatedAtUtc)
+            .HasDefaultValueSql("SYSUTCDATETIME()")
+            .HasPrecision(0);
+        builder.Property(product => product.UpdatedAtUtc).HasPrecision(0);
+        builder.Property(product => product.DeletedAtUtc).HasPrecision(0);
+        builder.HasQueryFilter(product => !product.IsDeleted);
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.StoreSectionID)
@@ -32,13 +39,6 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(x => x.IsAvailable)
             .HasColumnType("bit")
             .IsRequired();
-
-        builder.Property(x => x.IsDeleted)
-            .HasColumnType("bit")
-            .IsRequired();
-
-        builder.Property(x => x.DeletedAt)
-            .HasColumnType("datetime2");
 
         builder.HasOne(x => x.StoreSection)
             .WithMany(x => x.Products)
