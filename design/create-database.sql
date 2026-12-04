@@ -196,7 +196,7 @@ CREATE TABLE dbo.[ProductAndProductOption]
 CREATE TABLE dbo.[Order]
 (
     [ID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [PaymentMethod] nvarchar(50) NULL,
+    [PaymentMethod] tinyint NULL,
     [StoreID] int NULL,
     [UserID] int NULL,
     [DriverID] int NULL,
@@ -242,7 +242,7 @@ CREATE TABLE dbo.[OrderStatusHistory]
     [Time] datetime2 NULL,
     [Notes] nvarchar(max) NULL,
     [OrderID] int NULL,
-    [OldStatus] int NULL,
-    [NewStatus] int NULL,
+    [OldStatus] tinyint NULL,
+    [NewStatus] tinyint NULL,
     FOREIGN KEY ([OrderID]) REFERENCES dbo.[Order]([ID])
 );
