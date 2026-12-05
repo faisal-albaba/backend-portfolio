@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using OnMyWay.Api.Middleware;
 using OnMyWay.Data;
 using OnMyWay.Data.Interceptors;
+using OnMyWay.Service;
 var builder = WebApplication.CreateBuilder(args);
 
 
@@ -10,16 +12,25 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddSwaggerGen();
 
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")).AddInterceptors(new AppSaveChangesInterceptor()));
 
+builder.Services.AddScoped<IStoreService, StoreService>();
+builder.Services.AddScoped<IAddressService, AddressService>();
+
 var app = builder.Build();
+
+app.UseMiddleware<ExceptionMiddleware>();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.UseSwagger();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "YourApp");
+    });
 }
 
 app.UseHttpsRedirection();
