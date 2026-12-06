@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using OnMyWay.Api.Middleware;
 using OnMyWay.Data;
 using OnMyWay.Data.Interceptors;
 using OnMyWay.Service;
