@@ -10,6 +10,13 @@ public class DriverConfiguration : IEntityTypeConfiguration<Driver>
     {
         builder.ToTable("Driver");
 
+        builder.Property(driver => driver.CreatedAtUtc)
+            .HasDefaultValueSql("SYSUTCDATETIME()")
+            .HasPrecision(0);
+        builder.Property(driver => driver.UpdatedAtUtc).HasPrecision(0);
+        builder.Property(driver => driver.DeletedAtUtc).HasPrecision(0);
+        builder.HasQueryFilter(driver => !driver.IsDeleted);
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Name)

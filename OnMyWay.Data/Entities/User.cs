@@ -2,9 +2,8 @@ using OnMyWay.Data.Enums;
 
 namespace OnMyWay.Data.Entities;
 
-public class User
+public class User : BaseEntity
 {
-    public int Id { get; set; }
     public string PhoneNumber { get; set; } = string.Empty;
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;

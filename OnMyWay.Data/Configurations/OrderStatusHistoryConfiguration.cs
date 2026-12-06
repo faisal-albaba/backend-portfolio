@@ -10,6 +10,13 @@ public class OrderStatusHistoryConfiguration : IEntityTypeConfiguration<OrderSta
     {
         builder.ToTable("OrderStatusHistory");
 
+        builder.Property(orderStatusHistory => orderStatusHistory.CreatedAtUtc)
+            .HasDefaultValueSql("SYSUTCDATETIME()")
+            .HasPrecision(0);
+        builder.Property(orderStatusHistory => orderStatusHistory.UpdatedAtUtc).HasPrecision(0);
+        builder.Property(orderStatusHistory => orderStatusHistory.DeletedAtUtc).HasPrecision(0);
+        builder.HasQueryFilter(orderStatusHistory => !orderStatusHistory.IsDeleted);
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Status)

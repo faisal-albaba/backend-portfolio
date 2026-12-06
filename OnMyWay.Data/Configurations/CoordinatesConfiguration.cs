@@ -10,6 +10,13 @@ public class CoordinatesConfiguration : IEntityTypeConfiguration<Coordinates>
     {
         builder.ToTable("Coordinates");
 
+        builder.Property(coordinates => coordinates.CreatedAtUtc)
+            .HasDefaultValueSql("SYSUTCDATETIME()")
+            .HasPrecision(0);
+        builder.Property(coordinates => coordinates.UpdatedAtUtc).HasPrecision(0);
+        builder.Property(coordinates => coordinates.DeletedAtUtc).HasPrecision(0);
+        builder.HasQueryFilter(coordinates => !coordinates.IsDeleted);
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Longitude)

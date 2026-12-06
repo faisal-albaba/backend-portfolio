@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OnMyWay.Data;
+using OnMyWay.Data.Interceptors;
 using OnMyWay.Service;
 using OnMyWay.Service.Options;
 
@@ -12,8 +13,7 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")).AddInterceptors(new AppSaveChangesInterceptor()));
 
 builder.Services.AddOptions<RouteServiceOptions>()
     .Bind(builder.Configuration.GetSection("RouteService"))

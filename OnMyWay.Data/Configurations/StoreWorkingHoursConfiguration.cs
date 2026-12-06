@@ -10,6 +10,13 @@ public class StoreWorkingHoursConfiguration : IEntityTypeConfiguration<StoreWork
     {
         builder.ToTable("StoreWorkingHours");
 
+        builder.Property(storeWorkingHours => storeWorkingHours.CreatedAtUtc)
+            .HasDefaultValueSql("SYSUTCDATETIME()")
+            .HasPrecision(0);
+        builder.Property(storeWorkingHours => storeWorkingHours.UpdatedAtUtc).HasPrecision(0);
+        builder.Property(storeWorkingHours => storeWorkingHours.DeletedAtUtc).HasPrecision(0);
+        builder.HasQueryFilter(storeWorkingHours => !storeWorkingHours.IsDeleted);
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.StoreID)

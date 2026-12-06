@@ -1,8 +1,7 @@
 namespace OnMyWay.Data.Entities;
 
-public class StoreScheduleOverride
+public class StoreScheduleOverride : BaseEntity
 {
-    public int Id { get; set; }
     public int StoreID { get; set; }
     public DateTime Date { get; set; }
     public bool IsClosed { get; set; }
