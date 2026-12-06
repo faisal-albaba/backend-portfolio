@@ -10,6 +10,13 @@ public class StoreConfiguration : IEntityTypeConfiguration<Store>
     {
         builder.ToTable("Store");
 
+        builder.Property(store => store.CreatedAtUtc)
+            .HasDefaultValueSql("SYSUTCDATETIME()")
+            .HasPrecision(0);
+        builder.Property(store => store.UpdatedAtUtc).HasPrecision(0);
+        builder.Property(store => store.DeletedAtUtc).HasPrecision(0);
+        builder.HasQueryFilter(store => !store.IsDeleted);
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Name)

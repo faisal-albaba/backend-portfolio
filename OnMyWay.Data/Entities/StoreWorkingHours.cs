@@ -2,9 +2,8 @@ using OnMyWay.Data.Enums;
 
 namespace OnMyWay.Data.Entities;
 
-public class StoreWorkingHours
+public class StoreWorkingHours : BaseEntity
 {
-    public int Id { get; set; }
     public int StoreID { get; set; }
     public enDayOfWeek DayOfWeek { get; set; }
     public TimeOnly OpensAt { get; set; }

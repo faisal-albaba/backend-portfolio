@@ -10,6 +10,13 @@ public class StoreSectionConfiguration : IEntityTypeConfiguration<StoreSection>
     {
         builder.ToTable("StoreSection");
 
+        builder.Property(storeSection => storeSection.CreatedAtUtc)
+            .HasDefaultValueSql("SYSUTCDATETIME()")
+            .HasPrecision(0);
+        builder.Property(storeSection => storeSection.UpdatedAtUtc).HasPrecision(0);
+        builder.Property(storeSection => storeSection.DeletedAtUtc).HasPrecision(0);
+        builder.HasQueryFilter(storeSection => !storeSection.IsDeleted);
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.StoreID)
@@ -19,13 +26,6 @@ public class StoreSectionConfiguration : IEntityTypeConfiguration<StoreSection>
         builder.Property(x => x.SectionID)
             .HasColumnType("int")
             .IsRequired();
-
-        builder.Property(x => x.IsDeleted)
-            .HasColumnType("bit")
-            .IsRequired();
-
-        builder.Property(x => x.DeletedAt)
-            .HasColumnType("datetime2");
 
         builder.HasOne(x => x.Store)
             .WithMany(x => x.StoreSections)

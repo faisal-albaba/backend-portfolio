@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OnMyWay.Data;
+using OnMyWay.Data.Interceptors;
 var builder = WebApplication.CreateBuilder(args);
 
 
@@ -11,7 +12,7 @@ builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
-builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")).AddInterceptors(new AppSaveChangesInterceptor()));
 
 var app = builder.Build();
 

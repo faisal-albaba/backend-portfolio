@@ -2,9 +2,8 @@ using OnMyWay.Data.Enums;
 
 namespace OnMyWay.Data.Entities;
 
-public class OrderStatusHistory
+public class OrderStatusHistory : BaseEntity
 {
-    public int Id { get; set; }
     public string Status { get; set; } = string.Empty;
     public DateTime Time { get; set; }
     public string? Notes { get; set; }
