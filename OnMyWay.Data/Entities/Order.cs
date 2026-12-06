@@ -4,7 +4,7 @@ namespace OnMyWay.Data.Entities;
 
 public class Order : BaseEntity
 {
-    public enPaymentMethod PaymentMethod { get; set; }
+    public enPaymentMethod? PaymentMethod { get; set; }
     public int StoreID { get; set; }
     public int UserID { get; set; }
     public int? DriverID { get; set; }

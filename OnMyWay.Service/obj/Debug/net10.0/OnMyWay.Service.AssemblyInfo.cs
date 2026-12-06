@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("OnMyWay.Service")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+0e1b2740c036a74909dcfe2bab5fc5da16047be3")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+14f13847c5540ab30ac20ba1efa3ccb3f258615b")]
 [assembly: System.Reflection.AssemblyProductAttribute("OnMyWay.Service")]
 [assembly: System.Reflection.AssemblyTitleAttribute("OnMyWay.Service")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

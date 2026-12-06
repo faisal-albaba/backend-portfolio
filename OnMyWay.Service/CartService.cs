@@ -168,14 +168,13 @@ public class CartService : ICartService
                 StoreID = product.StoreSection.Store.Id,
                 IsCart = true,
                 IsDeleted = false,
-                PaymentMethod = enPaymentMethod.Cash,
+                PaymentMethod = null,
                 OrderStatus = enOrderStatus.Placed,
                 OrderPlacedAt = null,
                 DriverID = null,
                 LocationID = null
             };
             _context.Orders.Add(cart);
-            await _context.SaveChangesAsync(); // get cart ID
         }
 
         // CartStoreId only when cart already has lines
