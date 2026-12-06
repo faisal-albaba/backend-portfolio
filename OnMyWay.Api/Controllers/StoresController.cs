@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using OnMyWay.Service;
+using OnMyWay.Service.Dtos;
 
 namespace OnMyWay.Api.Controllers;
 
@@ -24,5 +25,11 @@ public class StoresController : ControllerBase
     public Task<List<MenuItemDto>> GetMenu([FromRoute] int storeId)
     {
         return _storeService.GetMenu(storeId);
+    }
+
+    [HttpGet("{storeId}/route")]
+    public Task<StoreRouteDto> GetRoute([FromRoute] int storeId, [FromQuery] int addressId)
+    {
+        return _storeService.GetRoute(storeId, addressId);
     }
 }
