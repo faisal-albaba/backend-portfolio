@@ -11,3 +11,19 @@
 ## Part 5
 
 **Soft delete keeps Sarah's old orders whole because removing a product only flips `IsDeleted` to `1` and sets `DeletedAtUtc` — the product row itself stays in the table, so every `OrderLine` foreign key pointing at it remains valid, and historical orders still show the product exactly as it was.**
+
+## Part 6
+
+**Route style:** I chose the REST style, with IDs in the path like `/Customers/{userId}/addresses` and `/Customers/addresses/{id}`, using `[FromRoute]`. The HTTP verb says what to do (GET reads, POST adds, PUT changes, DELETE removes), and the path names the thing being acted on. Most public APIs use this style, and it maps naturally to resources like stores, menus, and addresses.
+
+**Context must be scoped:** `AppDbContext` tracks database changes for one request; if it were a singleton, every request would share the same context, and data from one customer could leak into another's.
+
+## Part 7
+
+**RouteService settings:**
+
+- `BaseAddress` — a value that may change: the OSRM server URL could point at a different test or production server.
+- `TimeoutSeconds` — a value that may change: you may need a shorter or longer timeout depending on network conditions.
+- `EstimateSpeedKmPerHour` — a value that may change: it is a business decision about average driving speed for the straight-line fallback estimate.
+
+None of these settings is a secret: none holds a password or API key.
