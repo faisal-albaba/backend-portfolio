@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("OnMyWay.Seeder")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+2695c03d26d234cdb9eaa124fb3690e4f9682c90")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+0e1b2740c036a74909dcfe2bab5fc5da16047be3")]
 [assembly: System.Reflection.AssemblyProductAttribute("OnMyWay.Seeder")]
 [assembly: System.Reflection.AssemblyTitleAttribute("OnMyWay.Seeder")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

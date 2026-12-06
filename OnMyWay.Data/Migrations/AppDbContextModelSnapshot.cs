@@ -460,6 +460,9 @@ namespace OnMyWay.Data.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
+                    b.Property<int>("OptionGroupID")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("Price")
                         .HasColumnType("decimal(18, 3)");
 
@@ -474,6 +477,8 @@ namespace OnMyWay.Data.Migrations
                         .HasColumnType("datetime2(0)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OptionGroupID");
 
                     b.HasIndex("ProductID");
 
@@ -1067,6 +1072,12 @@ namespace OnMyWay.Data.Migrations
 
             modelBuilder.Entity("OnMyWay.Data.Entities.ProductAndProductOption", b =>
                 {
+                    b.HasOne("OnMyWay.Data.Entities.OptionGroup", "OptionGroup")
+                        .WithMany()
+                        .HasForeignKey("OptionGroupID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("OnMyWay.Data.Entities.Product", "Product")
                         .WithMany("ProductOptions")
                         .HasForeignKey("ProductID")
@@ -1078,6 +1089,8 @@ namespace OnMyWay.Data.Migrations
                         .HasForeignKey("ProductOptionID")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("OptionGroup");
 
                     b.Navigation("Product");
 

@@ -19,7 +19,6 @@
 /home/faisal/Desktop/backend-portfolio/OnMyWay.Api/bin/Debug/net10.0/Azure.Core.dll
 /home/faisal/Desktop/backend-portfolio/OnMyWay.Api/bin/Debug/net10.0/Azure.Identity.dll
 /home/faisal/Desktop/backend-portfolio/OnMyWay.Api/bin/Debug/net10.0/Humanizer.dll
-/home/faisal/Desktop/backend-portfolio/OnMyWay.Api/bin/Debug/net10.0/Microsoft.AspNetCore.OpenApi.dll
 /home/faisal/Desktop/backend-portfolio/OnMyWay.Api/bin/Debug/net10.0/Microsoft.Bcl.AsyncInterfaces.dll
 /home/faisal/Desktop/backend-portfolio/OnMyWay.Api/bin/Debug/net10.0/Microsoft.Build.Framework.dll
 /home/faisal/Desktop/backend-portfolio/OnMyWay.Api/bin/Debug/net10.0/Microsoft.CodeAnalysis.dll
