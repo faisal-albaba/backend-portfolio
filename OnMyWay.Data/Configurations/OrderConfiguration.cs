@@ -20,8 +20,7 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.PaymentMethod)
-            .HasColumnType("tinyint")
-            .IsRequired();
+            .HasColumnType("tinyint");
 
         builder.Property(x => x.StoreID)
             .HasColumnType("int")
