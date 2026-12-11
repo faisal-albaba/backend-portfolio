@@ -8,7 +8,7 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
 {
     public void Configure(EntityTypeBuilder<Product> builder)
     {
-        builder.ToTable("Product");
+        builder.ToTable("Product", table => table.HasCheckConstraint("CK_Product_StockQuantity", "[StockQuantity] >= 0"));
 
         builder.Property(product => product.CreatedAtUtc)
             .HasDefaultValueSql("SYSUTCDATETIME()")

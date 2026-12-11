@@ -2,10 +2,11 @@ namespace OnMyWay.Data.Enums;
 
 public enum enOrderStatus : byte
 {
-    Placed = 1,
+    Pending = 1,
     Accepted = 2,
-    OnTheWay = 3,
+    OutForDelivery = 3,
     Delivered = 4,
     Declined = 5,
-    Cancelled = 6
+    Cancelled = 6,
+    Preparing = 7
 }

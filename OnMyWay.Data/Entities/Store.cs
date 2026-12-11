@@ -4,6 +4,7 @@ public class Store : BaseEntity
 {
     public string Name { get; set; } = string.Empty;
     public bool IsWorking { get; set; }
+    public decimal DeliveryFee { get; set; }
     public int CoordinatesID { get; set; }
     public int StoreTypeID { get; set; }
 

@@ -1,0 +1,139 @@
+@baseUrl = http://localhost:5242
+@customerId = 1
+@addressId = 1
+@storeId = 1
+@productId = 1
+@orderId = 2
+@driverId = 1
+
+### Sign up a customer
+POST {{baseUrl}}/Customers/AddCustomer
+Content-Type: application/json
+
+{
+  "firstName": "Lina",
+  "lastName": "Saleh",
+  "phoneNumber": "0795551299",
+  "email": "lina.saleh@example.com",
+  "gender": 2
+}
+
+### Add an address for them
+POST {{baseUrl}}/Customers/{{customerId}}/addresses
+Content-Type: application/json
+
+{
+  "name": "Home",
+  "city": "Amman",
+  "area": "Ras Al-Ain",
+  "street": "Rainbow Street",
+  "buildingNo": "12",
+  "floor": "2",
+  "notes": "Please ring the bell twice.",
+  "latitude": 31.9539,
+  "longitude": 35.9106
+}
+
+### Read a store's menu
+GET {{baseUrl}}/Stores/{{storeId}}/menu
+
+### Add three lines to their cart
+POST {{baseUrl}}/Carts/AddLine?customerId={{customerId}}
+Content-Type: application/json
+
+{
+  "productId": 1,
+  "quantity": 2,
+  "optionIds": [],
+  "note": ""
+}
+
+###
+POST {{baseUrl}}/Carts/AddLine?customerId={{customerId}}
+Content-Type: application/json
+
+{
+  "productId": 3,
+  "quantity": 1,
+  "optionIds": [],
+  "note": ""
+}
+
+###
+POST {{baseUrl}}/Carts/AddLine?customerId={{customerId}}
+Content-Type: application/json
+
+{
+  "productId": 4,
+  "quantity": 3,
+  "optionIds": [],
+  "note": ""
+}
+
+### Read the cart
+GET {{baseUrl}}/Carts/GetCart?customerId={{customerId}}
+
+### Place the order
+POST {{baseUrl}}/v1/Orders/PlaceOrder?customerId={{customerId}}
+Content-Type: application/json
+
+{
+  "deliveryAddressId": {{addressId}},
+  "paymentMethod": 1,
+  "note": ""
+}
+
+### Read its details 
+GET {{baseUrl}}/v1/Orders/GetOrderDetails?orderId={{orderId}}
+
+### Move it to Accepted 
+PUT {{baseUrl}}/v1/Orders/ChangeStatus?orderId={{orderId}}
+Content-Type: application/json
+
+{
+  "newStatus": 2,
+  "reason": "",
+  "driverId": null
+}
+
+### Move it to Preparing 
+PUT {{baseUrl}}/v1/Orders/ChangeStatus?orderId={{orderId}}
+Content-Type: application/json
+
+{
+  "newStatus": 7,
+  "reason": "",
+  "driverId": null
+}
+
+### Move it to OutForDelivery with the driver
+PUT {{baseUrl}}/v1/Orders/ChangeStatus?orderId={{orderId}}
+Content-Type: application/json
+
+{
+  "newStatus": 3,
+  "reason": "",
+  "driverId": {{driverId}}
+}
+
+### Move it to Delivered
+PUT {{baseUrl}}/v1/Orders/ChangeStatus?orderId={{orderId}}
+Content-Type: application/json
+
+{
+  "newStatus": 4,
+  "reason": "",
+  "driverId": null
+}
+
+### Read the customer's orders
+GET {{baseUrl}}/v1/Orders/GetOrders?customerId={{customerId}}&page=1&pageSize=20
+
+### Search stores by name
+GET {{baseUrl}}/Stores/SearchStores?name=grill&page=1&pageSize=20
+
+### Search products of one store
+GET {{baseUrl}}/v1/Products/SearchProducts?storeId={{storeId}}&text=dish&minPrice=10&maxPrice=30&inStockOnly=true&sortBy=price&descending=true&page=3&pageSize=20
+
+### Store dashboard
+GET {{baseUrl}}/Stores/GetDashboard?storeId={{storeId}}

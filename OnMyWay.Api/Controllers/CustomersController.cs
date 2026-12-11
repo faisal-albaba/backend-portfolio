@@ -11,11 +11,13 @@ namespace OnMyWay.Api.Controllers;
 public class CustomersController : ControllerBase
 {
     private readonly IAddressService _addressService;
+    private readonly ICustomerService _customerService;
     private readonly AppDbContext _context;
 
-    public CustomersController(IAddressService addressService, AppDbContext context)
+    public CustomersController(IAddressService addressService, ICustomerService customerService, AppDbContext context)
     {
         _addressService = addressService;
+        _customerService = customerService;
         _context = context;
     }
 
@@ -97,5 +99,26 @@ public class CustomersController : ControllerBase
     public Task DeleteAddress([FromRoute] int id)
     {
         return _addressService.DeleteAddress(id);
+    }
+
+    [HttpPost("AddCustomer")]
+    public async Task<IActionResult> AddCustomer(SaveCustomerDto dto)
+    {
+        var customerId = await _customerService.AddCustomer(dto);
+        return Created($"/v1/Customers/GetCustomer?customerId={customerId}", new { CustomerId = customerId });
+    }
+
+    [HttpGet("GetCustomer")]
+    public async Task<IActionResult> GetCustomer(int customerId)
+    {
+        var customer = await _customerService.GetCustomer(customerId);
+        return Ok(customer);
+    }
+
+    [HttpPut("ChangeCustomer")]
+    public async Task<IActionResult> ChangeCustomer(int customerId, SaveCustomerDto dto)
+    {
+        await _customerService.ChangeCustomer(customerId, dto);
+        return NoContent();
     }
 }
