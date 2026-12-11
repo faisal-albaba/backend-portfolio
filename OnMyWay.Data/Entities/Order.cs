@@ -12,6 +12,10 @@ public class Order : BaseEntity
     public DateTime? OrderPlacedAt { get; set; }
     public enOrderStatus OrderStatus { get; set; }
     public bool IsCart { get; set; }
+    public string OrderCode { get; set; } = string.Empty;
+    public string? Note { get; set; }
+    public decimal ItemsTotal { get; set; }
+    public decimal Total { get; set; }
 
     public Store Store { get; set; } = null!;
     public User User { get; set; } = null!;

@@ -4,12 +4,11 @@ namespace OnMyWay.Data.Entities;
 
 public class OrderStatusHistory : BaseEntity
 {
-    public string Status { get; set; } = string.Empty;
-    public DateTime Time { get; set; }
-    public string? Notes { get; set; }
-    public int OrderID { get; set; }
-    public enOrderStatusHistoryStatus OldStatus { get; set; }
-    public enOrderStatusHistoryStatus NewStatus { get; set; }
+    public DateTime ChangedAtUtc { get; set; }
+    public string? Reason { get; set; }
+    public int CustomerOrderId { get; set; }
+    public enOrderStatus OldStatus { get; set; }
+    public enOrderStatus NewStatus { get; set; }
 
     public Order Order { get; set; } = null!;
 }

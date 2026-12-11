@@ -37,6 +37,7 @@ public class AppDbContext : DbContext
     public DbSet<OrderProductOption> OrderProductOptions => Set<OrderProductOption>();
     public DbSet<OrderStatusHistory> OrderStatusHistories => Set<OrderStatusHistory>();
     public DbSet<Driver> Drivers => Set<Driver>();
+    public DbSet<OrderCodeCounter> OrderCodeCounters => Set<OrderCodeCounter>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

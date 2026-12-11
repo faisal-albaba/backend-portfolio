@@ -48,6 +48,27 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
             .HasColumnType("bit")
             .IsRequired();
 
+        builder.Property(x => x.OrderCode)
+            .HasColumnType("nvarchar(12)")
+            .HasMaxLength(12)
+            .IsRequired();
+
+        builder.Property(x => x.ItemsTotal)
+            .HasColumnType("decimal(18, 3)")
+            .IsRequired();
+
+        builder.Property(x => x.Total)
+            .HasColumnType("decimal(18, 3)")
+            .IsRequired();
+
+        builder.Property(x => x.Note)
+            .HasColumnType("nvarchar(200)");
+
+        builder.HasIndex(x => x.OrderCode).IsUnique();
+        builder.HasIndex(x => new { x.StoreID, x.OrderPlacedAt });
+
+        builder.HasIndex(x => new { x.StoreID, x.OrderPlacedAt });
+
         builder.HasOne(x => x.Store)
             .WithMany(x => x.Orders)
             .HasForeignKey(x => x.StoreID)

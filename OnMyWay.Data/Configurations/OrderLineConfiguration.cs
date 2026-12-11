@@ -35,6 +35,11 @@ public class OrderLineConfiguration : IEntityTypeConfiguration<OrderLine>
             .HasColumnType("int")
             .IsRequired();
 
+        builder.Property(x => x.ProductName)
+            .HasColumnType("nvarchar(50)")
+            .HasMaxLength(50)
+            .IsRequired();
+
         builder.Property(x => x.Notes)
             .HasColumnType("nvarchar(max)");
 

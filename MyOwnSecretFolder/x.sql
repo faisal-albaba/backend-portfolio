@@ -1,12 +1,19 @@
-use MiniMyThings;
-select * from [order] where ID = 3;
+use OnMyWay;
+select * from [ProductAndProductOption] left join ProductOption on [ProductAndProductOption].ProductOptionId = ProductOption.Id;
 
 
-select * from OrderStatusHistory where OrderID = 3;
-
-select * from Orderline where OrderID = 3;
-
-select * from OrderProductOption where OrderLineID in (select ID from Orderline where OrderID = 3);
+select * from OptionGroup
+update Product set Price = 5 where ID = 1;
 
 
-select * from Product where ID in (select ProductID from Orderline where OrderID in (3, 2, 1));
+
+
+
+
+select * from [Product] 
+
+
+
+
+
+select * from Product left join ProductAndOptionGroup on Product.ID = ProductAndOptionGroup.ProductId left join ProductOption on ProductAndProductOption.ProductOptionID = ProductOption.ID;

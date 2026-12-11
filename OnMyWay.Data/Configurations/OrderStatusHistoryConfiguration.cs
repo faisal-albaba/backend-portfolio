@@ -19,19 +19,14 @@ public class OrderStatusHistoryConfiguration : IEntityTypeConfiguration<OrderSta
 
         builder.HasKey(x => x.Id);
 
-        builder.Property(x => x.Status)
-            .HasColumnType("nvarchar(20)")
-            .HasMaxLength(20)
+        builder.Property(x => x.ChangedAtUtc)
+            .HasColumnType("datetime2(0)")
             .IsRequired();
 
-        builder.Property(x => x.Time)
-            .HasColumnType("datetime2")
-            .IsRequired();
+        builder.Property(x => x.Reason)
+            .HasColumnType("nvarchar(200)");
 
-        builder.Property(x => x.Notes)
-            .HasColumnType("nvarchar(max)");
-
-        builder.Property(x => x.OrderID)
+        builder.Property(x => x.CustomerOrderId)
             .HasColumnType("int")
             .IsRequired();
 
@@ -45,7 +40,7 @@ public class OrderStatusHistoryConfiguration : IEntityTypeConfiguration<OrderSta
 
         builder.HasOne(x => x.Order)
             .WithMany(x => x.StatusHistory)
-            .HasForeignKey(x => x.OrderID)
+            .HasForeignKey(x => x.CustomerOrderId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

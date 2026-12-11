@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 using OnMyWay.Service;
 using OnMyWay.Service.Dtos;
 
@@ -19,6 +20,28 @@ public class StoresController : ControllerBase
     public Task<List<StoreDto>> GetStores()
     {
         return _storeService.GetStores();
+    }
+
+    [HttpGet("SearchStores")]
+    public async Task<IActionResult> SearchStores(string? name, [FromQuery] [Range(1, 100000)] int page = 1, [FromQuery] [AllowedValues(10, 20, 50)] int? pageSize = null)
+    {
+        var resolvedPageSize = pageSize ?? 20;
+        var result = await _storeService.SearchStores(name, page, resolvedPageSize);
+        return Ok(result);
+    }
+
+    [HttpGet("GetStoreDetails")]
+    public async Task<IActionResult> GetStoreDetails(int storeId)
+    {
+        var details = await _storeService.GetStoreDetails(storeId);
+        return Ok(details);
+    }
+
+    [HttpGet("GetDashboard")]
+    public async Task<IActionResult> GetDashboard(int storeId)
+    {
+        var dashboard = await _storeService.GetDashboard(storeId);
+        return Ok(dashboard);
     }
 
     [HttpGet("{storeId}/menu")]

@@ -44,5 +44,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .HasMaxLength(200);
 
         builder.HasIndex(user => user.Email).IsUnique();
+        builder.HasIndex(user => user.PhoneNumber).IsUnique();
     }
 }

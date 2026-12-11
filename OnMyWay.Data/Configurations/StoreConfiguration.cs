@@ -28,6 +28,10 @@ public class StoreConfiguration : IEntityTypeConfiguration<Store>
             .HasColumnType("bit")
             .IsRequired();
 
+        builder.Property(x => x.DeliveryFee)
+            .HasColumnType("decimal(18, 3)")
+            .IsRequired();
+
         builder.Property(x => x.CoordinatesID)
             .HasColumnType("int")
             .IsRequired();

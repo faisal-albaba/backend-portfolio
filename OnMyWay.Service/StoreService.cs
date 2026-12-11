@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OnMyWay.Data;
 using OnMyWay.Data.Entities;
+using OnMyWay.Data.Enums;
 using OnMyWay.Service.Dtos;
 using OnMyWay.Service.Exceptions;
 using OnMyWay.Service.Options;
@@ -31,6 +32,140 @@ public class StoreService : IStoreService
         return _context.Stores
             .Select(s => new StoreDto(s.Id, s.Name, s.StoreType.TypeName, s.IsWorking))
             .ToListAsync();
+    }
+
+    public async Task<PagedResultDto<StoreDto>> SearchStores(string? name, int page, int pageSize)
+    {
+        var query = _context.Stores.AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            query = query.Where(s => s.Name.Contains(name));
+        }
+
+        var totalCount = await query.CountAsync();
+
+        var stores = await query
+            .OrderBy(s => s.Name)
+            .ThenBy(s => s.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(s => new StoreDto(s.Id, s.Name, s.StoreType.TypeName, s.IsWorking))
+            .ToListAsync();
+
+        return new PagedResultDto<StoreDto>
+        {
+            Items = stores,
+            TotalCount = totalCount,
+            Page = page,
+            PageSize = pageSize
+        };
+    }
+
+    public async Task<StoreDetailsDto> GetStoreDetails(int storeId)
+    {
+        var store = await _context.Stores
+            .Include(s => s.StoreType)
+            .Include(s => s.WorkingHours)
+            .Include(s => s.Products)
+            .FirstOrDefaultAsync(s => s.Id == storeId && !s.IsDeleted);
+
+        if (store is null)
+        {
+            throw new NotFoundException($"Store {storeId} was not found.");
+        }
+
+        var today = (enDayOfWeek)((int)DateTime.UtcNow.DayOfWeek + 1);
+        var workingHours = store.WorkingHours
+            .Where(wh => wh.DayOfWeek == today && !wh.IsDeleted)
+            .FirstOrDefault();
+
+        var productCount = store.Products.Count(p => !p.IsDeleted);
+
+        return new StoreDetailsDto
+        {
+            Id = store.Id,
+            Name = store.Name,
+            Type = store.StoreType.TypeName,
+            OpensAt = workingHours is not null ? workingHours.OpensAt : new TimeOnly(0, 0),
+            ClosesAt = workingHours is not null ? workingHours.ClosesAt : new TimeOnly(0, 0),
+            IsPaused = !store.IsWorking,
+            DeliveryFee = store.DeliveryFee,
+            ProductCount = productCount
+        };
+    }
+
+    public async Task<StoreDashboardDto> GetDashboard(int storeId)
+    {
+        var storeExists = await _context.Stores.AnyAsync(s => s.Id == storeId);
+        if (!storeExists)
+        {
+            throw new NotFoundException($"Store {storeId} was not found.");
+        }
+
+        var nowUtc = DateTime.UtcNow;
+        var ammanOffset = TimeSpan.FromHours(3);
+        var nowAmman = nowUtc + ammanOffset;
+        var todayStartAmman = new DateTime(nowAmman.Year, nowAmman.Month, nowAmman.Day);
+        var todayStartUtc = todayStartAmman - ammanOffset;
+        var todayEndUtc = todayStartAmman.AddDays(1) - ammanOffset;
+        var thirtyDaysStartUtc = todayStartAmman.AddDays(-29) - ammanOffset;
+
+        // Query 1: today's count & revenue, and last-30-days average (one scan of the 30-day window)
+        var window = await _context.Orders
+            .Where(o => o.StoreID == storeId)
+            .Where(o => o.OrderPlacedAt >= thirtyDaysStartUtc && o.OrderPlacedAt < todayEndUtc)
+            .Where(o => o.OrderStatus != enOrderStatus.Declined && o.OrderStatus != enOrderStatus.Cancelled)
+            .GroupBy(o => 1)
+            .Select(g => new
+            {
+                TodayOrderCount = g.Count(o => o.OrderPlacedAt >= todayStartUtc),
+                TodayRevenue = g.Sum(o => o.OrderPlacedAt >= todayStartUtc ? o.Total : 0m),
+                AverageOrderValue = g.Average(o => o.Total)
+            })
+            .FirstOrDefaultAsync();
+
+        var todayOrderCount = window?.TodayOrderCount ?? 0;
+        var todayRevenue = window?.TodayRevenue ?? 0m;
+        var averageOrderValue = window?.AverageOrderValue ?? 0m;
+
+        // Query 2: top 5 products by quantity sold in the last 30 days
+        var topProducts = await _context.OrderLines
+            .Where(ol => ol.Order.StoreID == storeId)
+            .Where(ol => ol.Order.OrderPlacedAt >= thirtyDaysStartUtc && ol.Order.OrderPlacedAt < todayEndUtc)
+            .Where(ol => ol.Order.OrderStatus != enOrderStatus.Declined && ol.Order.OrderStatus != enOrderStatus.Cancelled)
+            .GroupBy(ol => ol.ProductName)
+            .Select(g => new TopProductDto
+            {
+                ProductName = g.Key,
+                Quantity = g.Sum(ol => ol.Quantity)
+            })
+            .OrderByDescending(p => p.Quantity)
+            .Take(5)
+            .ToListAsync();
+
+        // Query 3: active orders count per active status
+        var activeByStatus = await _context.Orders
+            .Where(o => o.StoreID == storeId)
+            .Where(o => o.OrderStatus == enOrderStatus.Pending
+                     || o.OrderStatus == enOrderStatus.Accepted
+                     || o.OrderStatus == enOrderStatus.Preparing
+                     || o.OrderStatus == enOrderStatus.OutForDelivery)
+            .GroupBy(o => o.OrderStatus)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToListAsync();
+
+        var activeOrders = activeByStatus
+            .ToDictionary(x => x.Status.ToString(), x => x.Count);
+
+        return new StoreDashboardDto
+        {
+            TodayOrderCount = todayOrderCount,
+            TodayRevenue = todayRevenue,
+            AverageOrderValue = averageOrderValue,
+            TopProducts = topProducts,
+            ActiveOrders = activeOrders
+        };
     }
 
     public Task<List<MenuItemDto>> GetMenu(int storeId)
