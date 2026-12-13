@@ -80,7 +80,7 @@ public class CartService : ICartService
         return new CartDto
         {
             CustomerId = customerId,
-            StoreId = cart.StoreID,
+            StoreId = store?.Id,
             StoreName = store?.Name,
             Lines = lines,
             DeliveryFee = store?.DeliveryFee ?? 0m
@@ -158,14 +158,28 @@ public class CartService : ICartService
         var cart = await _context.Orders
             .FirstOrDefaultAsync(o => o.UserID == customerId && o.IsCart && !o.IsDeleted);
 
-        bool cartExisted = cart is not null;
+        var cartHasLines = false;
+        if (cart is not null)
+        {
+            cartHasLines = await _context.OrderLines.AnyAsync(ol => ol.OrderID == cart.Id);
+        }
+
+        if (cartHasLines)
+        {
+            newLine.CartStoreId = cart.StoreID;
+        }
+
+        // Run all rules before saving anything
+        foreach (var rule in _rules)
+        {
+            rule.Check(newLine);
+        }
 
         if (cart is null)
         {
             cart = new Order
             {
                 UserID = customerId,
-                StoreID = product.StoreSection.Store.Id,
                 IsCart = true,
                 IsDeleted = false,
                 PaymentMethod = enPaymentMethod.Cash,
@@ -175,28 +189,14 @@ public class CartService : ICartService
                 LocationID = null
             };
             _context.Orders.Add(cart);
-            await _context.SaveChangesAsync(); // get cart ID
         }
 
-        // CartStoreId only when cart already has lines
-        newLine.CartStoreId = cartExisted ? cart.StoreID : null;
-
-        // Check one store rule: cart holds products from one store only
-        if (cart.StoreID != product.StoreSection.Store.Id)
-        {
-            throw new ConflictException($"Your cart holds products of another store. Empty your cart to order from {product.StoreSection.Store.Name}.");
-        }
-
-        // Run all rules
-        foreach (var rule in _rules)
-        {
-            rule.Check(newLine);
-        }
+        cart.StoreID = newLine.StoreId;
 
         var orderLine = new OrderLine
         {
+            Order = cart,
             ProductID = product.Id,
-            OrderID = cart.Id,
             Quantity = dto.Quantity,
             PriceSnapshot = product.Price,
             Notes = dto.Note,
