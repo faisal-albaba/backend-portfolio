@@ -1,7 +1,7 @@
-   appsettings.json
-   appsettings.*.json
-   !appsettings.Example.json
-   bin/
-   obj/
-   MyOwnSecretFolder/
-   logs/
+bin/
+obj/
+logs/
+MyOwnSecretFolder/
+appsettings.json
+appsettings.*.json
+!appsettings.Example.json
