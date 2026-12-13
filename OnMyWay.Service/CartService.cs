@@ -180,18 +180,20 @@ public class CartService : ICartService
             cart = new Order
             {
                 UserID = customerId,
+                StoreID = newLine.StoreId,
                 IsCart = true,
                 IsDeleted = false,
                 PaymentMethod = enPaymentMethod.Cash,
                 OrderStatus = enOrderStatus.Pending,
                 OrderPlacedAt = null,
                 DriverID = null,
-                LocationID = null
+                LocationID = null,
+                OrderCode = Guid.NewGuid().ToString("N")[..12],
+                ItemsTotal = 0,
+                Total = 0
             };
             _context.Orders.Add(cart);
         }
-
-        cart.StoreID = newLine.StoreId;
 
         var orderLine = new OrderLine
         {
