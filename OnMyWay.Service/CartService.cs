@@ -280,6 +280,11 @@ public class CartService : ICartService
             .Where(ol => ol.OrderID == cart.Id && !ol.IsDeleted)
             .ToListAsync();
 
+        if (!lines.Any())
+        {
+            throw new NotFoundException($"Cart for customer {customerId} was not found.");
+        }
+
         foreach (var line in lines)
         {
             line.IsDeleted = true;
