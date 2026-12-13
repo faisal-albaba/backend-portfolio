@@ -26,7 +26,13 @@ public class ExceptionMiddleware
         {
             _logger.LogWarning(ex, "AppException: {Message}", ex.Message);
 
-            int statusCode = ex is NotFoundException ? StatusCodes.Status404NotFound : StatusCodes.Status500InternalServerError;
+            var statusCode = ex switch
+            {
+                NotFoundException => StatusCodes.Status404NotFound,
+                ConflictException => StatusCodes.Status409Conflict,
+                BusinessRuleException => StatusCodes.Status422UnprocessableEntity,
+                _ => StatusCodes.Status500InternalServerError
+            };
 
             var problem = new Microsoft.AspNetCore.Mvc.ProblemDetails
             {
