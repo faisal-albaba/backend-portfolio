@@ -65,10 +65,9 @@ public class OrderService : IOrderService
                 .IgnoreQueryFilters()
                 .FirstOrDefaultAsync(p => p.Id == pq.Key);
 
-            if (product is null)
+            if (product is null || product.IsDeleted)
             {
-                var line = cartLines.First(ol => ol.ProductID == pq.Key);
-                throw new BusinessRuleException($"Product {line.Product.Name} is deleted.");
+                throw new BusinessRuleException($"Product {pq.Key} is deleted.");
             }
 
             if (!product.IsAvailable)
