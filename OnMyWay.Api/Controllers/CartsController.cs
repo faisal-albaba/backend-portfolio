@@ -22,7 +22,14 @@ public class CartsController : ControllerBase
         var cart = await _cartService.GetCart(customerId);
         if (cart is null)
         {
-            return NotFound();
+            return Ok(new CartDto
+            {
+                CustomerId = customerId,
+                StoreId = null,
+                StoreName = null,
+                Lines = new List<CartLineDto>(),
+                DeliveryFee = 0
+            });
         }
         return Ok(cart);
     }
