@@ -193,37 +193,6 @@ public class CartService : ICartService
             rule.Check(newLine);
         }
 
-        // Reload cart with lines and options to check for duplicates
-        cart = await _context.Orders
-            .Include(o => o.OrderLines)
-                .ThenInclude(ol => ol.OrderProductOptions)
-            .FirstOrDefaultAsync(o => o.Id == cart.Id);
-
-        // Add order line — merge identical lines (same product + same options)
-        var existingLine = cart.OrderLines
-            .Where(ol => !ol.IsDeleted && ol.ProductID == product.Id)
-            .FirstOrDefault(ol =>
-            {
-                var existingOptionIds = ol.OrderProductOptions
-                    .Where(opo => !opo.IsDeleted)
-                    .Select(opo => opo.ProductOptionID)
-                    .OrderBy(x => x)
-                    .ToList();
-
-                var newOptionIds = dto.OptionIds
-                    .OrderBy(x => x)
-                    .ToList();
-
-                return existingOptionIds.SequenceEqual(newOptionIds);
-            });
-
-        if (existingLine is not null)
-        {
-            existingLine.Quantity += dto.Quantity;
-            await _context.SaveChangesAsync();
-            return;
-        }
-
         var orderLine = new OrderLine
         {
             ProductID = product.Id,
