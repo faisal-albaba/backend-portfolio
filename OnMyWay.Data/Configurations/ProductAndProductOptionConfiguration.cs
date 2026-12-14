@@ -27,6 +27,10 @@ public class ProductAndProductOptionConfiguration : IEntityTypeConfiguration<Pro
             .HasColumnType("int")
             .IsRequired();
 
+        builder.Property(x => x.OptionGroupID)
+            .HasColumnType("int")
+            .IsRequired();
+
         builder.Property(x => x.Price)
             .HasColumnType("decimal(18, 3)")
             .IsRequired();
@@ -39,6 +43,11 @@ public class ProductAndProductOptionConfiguration : IEntityTypeConfiguration<Pro
         builder.HasOne(x => x.Product)
             .WithMany(x => x.ProductOptions)
             .HasForeignKey(x => x.ProductID)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.OptionGroup)
+            .WithMany(x => x.ProductAndProductOptions)
+            .HasForeignKey(x => x.OptionGroupID)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

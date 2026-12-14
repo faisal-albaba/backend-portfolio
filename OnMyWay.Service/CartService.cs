@@ -94,6 +94,8 @@ public class CartService : ICartService
                 .ThenInclude(ss => ss.Store)
             .Include(p => p.ProductOptions)
                 .ThenInclude(ppo => ppo.ProductOption)
+            .Include(p => p.ProductOptionGroups)
+                .ThenInclude(pog => pog.OptionGroup)
             .FirstOrDefaultAsync(p => p.Id == dto.ProductId && !p.IsDeleted);
 
         if (product is null)
@@ -119,14 +121,9 @@ public class CartService : ICartService
             }
         }
 
-        // Build NewCartLineDto for rules
-        var productOptionsDto = product.ProductOptions
-            .Select(ppo => new ProductOptionDto
-            {
-                Id = ppo.ProductOption.Id,
-                Name = ppo.ProductOption.Name,
-                Price = ppo.Price
-            })
+        // Build NewCartLineDto for rules — real groups, each with only its own options
+        var productOptionGroups = product.ProductOptionGroups
+            .Where(pog => !pog.IsDeleted)
             .ToList();
 
         var newLine = new NewCartLineDto
@@ -137,17 +134,21 @@ public class CartService : ICartService
             StoreId = product.StoreSection.Store.Id,
             StoreName = product.StoreSection.Store.Name,
             StoreIsPaused = !product.StoreSection.Store.IsWorking,
-            OptionGroups = new List<OptionGroupDto>
+            OptionGroups = productOptionGroups.Select(pog => new OptionGroupDto
             {
-                new OptionGroupDto
-                {
-                    Id = 0,
-                    Name = "All Options",
-                    MinQty = 0,
-                    MaxQty = int.MaxValue,
-                    Options = productOptionsDto
-                }
-            },
+                Id = pog.OptionGroup.Id,
+                Name = pog.OptionGroup.Name,
+                MinQty = pog.MinQty,
+                MaxQty = pog.MaxQty,
+                Options = product.ProductOptions
+                    .Where(ppo => ppo.OptionGroupID == pog.OptionGroup.Id)
+                    .Select(ppo => new ProductOptionDto
+                    {
+                        Id = ppo.ProductOption.Id,
+                        Name = ppo.ProductOption.Name,
+                        Price = ppo.Price
+                    }).ToList()
+            }).ToList(),
             ChosenOptionIds = dto.OptionIds,
             Quantity = dto.Quantity,
             StockQuantity = product.StockQuantity,
