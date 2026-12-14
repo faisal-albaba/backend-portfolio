@@ -83,6 +83,25 @@ VALUES
     (N'Ketchup'),    -- ID 7
     (N'Spicy mayo'); -- ID 8
 
+-- Link each product to its option groups
+INSERT INTO ProductAndOptionGroup (ProductID, OptionGroupID, MinQty, MaxQty, IsRequired)
+VALUES
+    (1, 1, 1, 1, 1),   -- Classic Burger → Size: exactly 1
+    (1, 2, 0, 3, 0),   -- Classic Burger → Extras: 0 to 3
+    (2, 3, 0, 3, 0);   -- Chicken Sandwich → Sauce: 0 to 3
+
+-- Link each option to its product AND its correct group
+INSERT INTO ProductAndProductOption (ProductID, ProductOptionID, OptionGroupID, Price)
+VALUES
+    -- Classic Burger: Size group
+    (1, 1, 1, 0.000), -- Regular
+    (1, 2, 1, 1.500), -- Large
+    -- Classic Burger: Extras group
+    (1, 3, 2, 0.500), -- Cheese
+    (1, 4, 2, 0.250), -- Pickles
+    -- Chicken Sandwich: Sauce group
+    (2, 7, 3, 0.000); -- Ketchup
+
 -- Check query after section 4: stores Sarah can order from on 2026-11-05 19:30 Amman time
 SELECT s.ID, s.Name
 FROM Store s

@@ -185,11 +185,13 @@ CREATE TABLE dbo.[ProductAndProductOption]
     [ID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
     [ProductOptionID] int NULL,
     [ProductID] int NULL,
+    [OptionGroupID] int NULL,
     [Price] decimal(18,3) NULL,
     [IsDeleted] bit NULL,
     [DeletedAt] datetime2 NULL,
     FOREIGN KEY ([ProductOptionID]) REFERENCES dbo.[ProductOption]([ID]),
-    FOREIGN KEY ([ProductID]) REFERENCES dbo.[Product]([ID])
+    FOREIGN KEY ([ProductID]) REFERENCES dbo.[Product]([ID]),
+    FOREIGN KEY ([OptionGroupID]) REFERENCES dbo.[OptionGroup]([ID])
 );
 
 
