@@ -5,8 +5,7 @@ GO
 -- Reference & Lookup Setup
 -- ============================================================================
 
-INSERT INTO StoreType (TypeName)
-VALUES
+INSERT INTO StoreType (TypeName)VALUES
     (N'Restaurant'),
     (N'Grocery'),
     (N'Cafe');
@@ -38,6 +37,8 @@ VALUES
 INSERT INTO Store (Name, IsWorking, CoordinatesID, StoreTypeID)
 VALUES
     (N'Grill House', 1, 3, 1);
+
+GO
 
 -- ============================================================================
 -- Menu Setup (Sections, StoreSections, Products, OptionGroups, ProductOptions)
@@ -94,6 +95,8 @@ WHERE s.IsWorking = 1
         AND p.IsDeleted = 0
   );
 
+GO
+
 -- ============================================================================
 -- Section 5: Cart Setup & Check Queries
 -- Target totals: CartProductsTotal = 11.500, CartOptionsTotal = 2.000
@@ -102,7 +105,7 @@ WHERE s.IsWorking = 1
 -- Sarah's active cart header (Order ID = 1, IsCart = 1)
 INSERT INTO [Order] (PaymentMethod, StoreID, UserID, DriverID, LocationID, OrderPlacedAt, OrderStatus, IsCart)
 VALUES
-    (N'Cash', 1, 1, NULL, 1, NULL, 0, 1);
+    (1, 1, 1, NULL, 1, NULL, 0, 1);
 
 -- Cart items:
 -- Line 1: 1 x Classic Burger (4.500) + Large (1.500) + Cheese (0.500)
@@ -132,6 +135,8 @@ FROM OrderProductOption opo
 INNER JOIN OrderLine ol ON opo.OrderLineID = ol.ID
 INNER JOIN [Order] o ON ol.OrderID = o.ID
 WHERE o.UserID = 1 AND o.IsCart = 1;
+
+GO
 
 -- ============================================================================
 -- Section 6: Sarah Places Her First Order (INSERT ... SELECT from Cart)
@@ -235,6 +240,8 @@ INNER JOIN [Product] p ON ol.ProductID = p.ID
 WHERE ol.OrderID = 2
 ORDER BY ol.ID;
 
+GO
+
 -- ============================================================================
 -- Second Order & Section 10: Menu Price Update + Chicken Sandwich Removal
 -- Amman 2026-11-12 13:15 -> UTC 2026-11-12T10:15:00
@@ -243,7 +250,7 @@ ORDER BY ol.ID;
 -- Second order header (Order ID = 3)
 INSERT INTO [Order] (PaymentMethod, StoreID, UserID, DriverID, LocationID, OrderPlacedAt, OrderStatus, IsCart)
 VALUES
-    (N'Cash', 1, 1, 1, 1, '2026-11-12T10:15:00', 4, 0);
+    (1, 1, 1, 1, 1, '2026-11-12T10:15:00', 4, 0);
 
 INSERT INTO OrderLine (ProductID, PriceSnapshot, OrderID, Quantity, Notes)
 VALUES
