@@ -32,9 +32,9 @@ public class AddressService : IAddressService
             .ToListAsync();
     }
 
-    public Task<AddressDto?> GetAddress(int id)
+    public async Task<AddressDto> GetAddress(int id)
     {
-        return _context.UserLocations
+        var address = await _context.UserLocations
             .Where(u => u.Id == id && !u.IsDeleted)
             .Select(u => new AddressDto(
                 u.LocationName,
@@ -47,6 +47,11 @@ public class AddressService : IAddressService
                 u.CoordinatesID
             ))
             .FirstOrDefaultAsync();
+
+        if (address is null)
+            throw new NotFoundException($"Address {id} was not found.");
+
+        return address;
     }
 
     public Task<int> AddAddress(int userId, AddressDto address)

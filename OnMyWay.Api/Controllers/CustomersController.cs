@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using OnMyWay.Data;
 using OnMyWay.Data.Entities;
 using OnMyWay.Service;
+using OnMyWay.Service.Exceptions;
 
 namespace OnMyWay.Api.Controllers;
 
@@ -28,7 +29,7 @@ public class CustomersController : ControllerBase
     }
 
     [HttpGet("addresses/{id}")]
-    public Task<AddressDto?> GetAddress([FromRoute] int id)
+    public Task<AddressDto> GetAddress([FromRoute] int id)
     {
         return _addressService.GetAddress(id);
     }
@@ -62,7 +63,8 @@ public class CustomersController : ControllerBase
     public async Task ChangeAddress([FromRoute] int id, SaveAddressDto address)
     {
         var existing = _context.UserLocations.Find(id);
-        if (existing is null) return;
+        if (existing is null)
+            throw new NotFoundException($"Address {id} was not found.");
 
         var coordinates = await _context.Coordinates.FindAsync(existing.CoordinatesID);
         if (coordinates is not null)

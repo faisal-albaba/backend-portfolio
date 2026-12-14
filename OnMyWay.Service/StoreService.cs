@@ -168,9 +168,14 @@ public class StoreService : IStoreService
         };
     }
 
-    public Task<List<MenuItemDto>> GetMenu(int storeId)
+    public async Task<List<MenuItemDto>> GetMenu(int storeId)
     {
-        return _context.Products
+        var storeExists = await _context.Stores
+            .AnyAsync(s => s.Id == storeId && !s.IsDeleted);
+        if (!storeExists)
+            throw new NotFoundException($"Store {storeId} was not found.");
+
+        return await _context.Products
             .Where(p => p.StoreID == storeId && !p.IsDeleted && p.IsAvailable && p.StockQuantity > 0)
             .Select(p => new MenuItemDto(
                 p.Id,
