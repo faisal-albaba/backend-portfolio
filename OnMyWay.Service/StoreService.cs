@@ -171,7 +171,7 @@ public class StoreService : IStoreService
     public Task<List<MenuItemDto>> GetMenu(int storeId)
     {
         return _context.Products
-            .Where(p => p.StoreID == storeId && !p.IsDeleted)
+            .Where(p => p.StoreID == storeId && !p.IsDeleted && p.IsAvailable && p.StockQuantity > 0)
             .Select(p => new MenuItemDto(
                 p.Id,
                 p.Name,
