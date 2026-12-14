@@ -182,31 +182,28 @@ WHERE cart.UserID = 1
   AND cart.IsCart = 1;
 
 -- Copy selected product options for the copied order lines in one INSERT ... SELECT statement
+WITH oldLines AS (
+    SELECT ol.ID,
+           ROW_NUMBER() OVER (ORDER BY ol.ID) AS rn
+    FROM OrderLine ol
+    INNER JOIN [Order] cart ON ol.OrderID = cart.ID
+    WHERE cart.UserID = 1 AND cart.IsCart = 1
+),
+newLines AS (
+    SELECT ol.ID,
+           ROW_NUMBER() OVER (ORDER BY ol.ID) AS rn
+    FROM OrderLine ol
+    INNER JOIN [Order] o ON ol.OrderID = o.ID
+    WHERE o.UserID = 1 AND o.IsCart = 0 AND o.OrderPlacedAt = '2026-11-05T16:30:00'
+)
 INSERT INTO OrderProductOption (OrderLineID, ProductOptionID, PriceSnapshot)
 SELECT
-    new_ol.ID,
+    newLines.ID,
     opo.ProductOptionID,
     opo.PriceSnapshot
 FROM OrderProductOption opo
-INNER JOIN OrderLine old_ol
-    ON opo.OrderLineID = old_ol.ID
-INNER JOIN [Order] cart
-    ON old_ol.OrderID = cart.ID
-CROSS APPLY (
-    SELECT TOP (1) o.ID
-    FROM [Order] o
-    WHERE o.UserID = 1
-      AND o.IsCart = 0
-      AND o.OrderPlacedAt = '2026-11-05T16:30:00'
-    ORDER BY o.ID DESC
-) AS placed
-INNER JOIN OrderLine new_ol
-    ON new_ol.OrderID = placed.ID
-   AND new_ol.ProductID = old_ol.ProductID
-   AND new_ol.Quantity = old_ol.Quantity
-   AND COALESCE(new_ol.Notes, N'') = COALESCE(old_ol.Notes, N'')
-WHERE cart.UserID = 1
-  AND cart.IsCart = 1;
+INNER JOIN oldLines ON opo.OrderLineID = oldLines.ID
+INNER JOIN newLines ON oldLines.rn = newLines.rn;
 
 -- Remove child cart line options first so FK_OrderProductOption_OrderLine does not block deletion
 DELETE opo
