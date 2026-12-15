@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using OnMyWay.Service;
 using OnMyWay.Service.Dtos;
-using OnMyWay.Service.Exceptions;
 
 namespace OnMyWay.Api.Controllers;
 
@@ -19,83 +18,35 @@ public class CartsController : ControllerBase
     [HttpGet("GetCart")]
     public async Task<ActionResult<CartDto>> GetCart(int customerId)
     {
-        var cart = await _cartService.GetCart(customerId);
-        if (cart is null)
-        {
-            return Ok(new CartDto
-            {
-                CustomerId = customerId,
-                StoreId = null,
-                StoreName = null,
-                Lines = new List<CartLineDto>(),
-                DeliveryFee = 0
-            });
-        }
-        return Ok(cart);
+        return Ok(await _cartService.GetCart(customerId));
     }
 
     [HttpPost("AddLine")]
     public async Task<IActionResult> AddLine(int customerId, AddCartLineDto dto)
     {
-        try
-        {
-            await _cartService.AddLine(customerId, dto);
-            var cart = await _cartService.GetCart(customerId);
-            return CreatedAtAction(nameof(GetCart), new { customerId }, cart);
-        }
-        catch (NotFoundException)
-        {
-            return NotFound();
-        }
-        catch (BusinessRuleException ex)
-        {
-            return UnprocessableEntity(ex.Message);
-        }
-        catch (ConflictException ex)
-        {
-            return Conflict(ex.Message);
-        }
+        await _cartService.AddLine(customerId, dto);
+        var cart = await _cartService.GetCart(customerId);
+        return CreatedAtAction(nameof(GetCart), new { customerId }, cart);
     }
 
     [HttpPut("ChangeQuantity")]
     public async Task<IActionResult> ChangeQuantity(int cartLineId, ChangeCartLineDto dto)
     {
-        try
-        {
-            await _cartService.ChangeQuantity(cartLineId, dto);
-            return NoContent();
-        }
-        catch (NotFoundException)
-        {
-            return NotFound();
-        }
+        await _cartService.ChangeQuantity(cartLineId, dto);
+        return NoContent();
     }
 
     [HttpDelete("RemoveLine")]
     public async Task<IActionResult> RemoveLine(int cartLineId)
     {
-        try
-        {
-            await _cartService.RemoveLine(cartLineId);
-            return NoContent();
-        }
-        catch (NotFoundException)
-        {
-            return NotFound();
-        }
+        await _cartService.RemoveLine(cartLineId);
+        return NoContent();
     }
 
     [HttpDelete("EmptyCart")]
     public async Task<IActionResult> EmptyCart(int customerId)
     {
-        try
-        {
-            await _cartService.EmptyCart(customerId);
-            return NoContent();
-        }
-        catch (NotFoundException)
-        {
-            return NotFound();
-        }
+        await _cartService.EmptyCart(customerId);
+        return NoContent();
     }
 }

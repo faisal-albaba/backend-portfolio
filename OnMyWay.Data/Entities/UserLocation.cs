@@ -6,8 +6,8 @@ public class UserLocation : BaseEntity
     public string City { get; set; } = string.Empty;
     public string Area { get; set; } = string.Empty;
     public string Street { get; set; } = string.Empty;
-    public int BuildingNO { get; set; }
-    public int Floor { get; set; }
+    public string BuildingNO { get; set; } = string.Empty;
+    public string Floor { get; set; } = string.Empty;
     public int CoordinatesID { get; set; }
     public int UserID { get; set; }
     public string? Notes { get; set; }

@@ -54,44 +54,76 @@ public class AddressService : IAddressService
         return address;
     }
 
-    public Task<int> AddAddress(int userId, AddressDto address)
+    public async Task<int> AddAddress(int userId, SaveAddressDto address)
     {
+        var customerExists = await _context.Users
+            .IgnoreQueryFilters()
+            .AnyAsync(u => u.Id == userId);
+        if (!customerExists)
+            throw new NotFoundException($"Customer {userId} was not found.");
+
+        var coordinates = new Coordinates
+        {
+            Longitude = address.Longitude,
+            Latitude = address.Latitude,
+            IsDeleted = false
+        };
+        _context.Coordinates.Add(coordinates);
+
         var entity = new UserLocation
         {
-            LocationName = address.LocationName,
+            LocationName = address.Name,
             City = address.City,
             Area = address.Area,
             Street = address.Street,
-            BuildingNO = address.BuildingNO,
+            BuildingNO = address.BuildingNo,
             Floor = address.Floor,
             Notes = address.Notes,
-            CoordinatesID = address.CoordinatesID,
+            Coordinates = coordinates,
             UserID = userId,
             IsDeleted = false
         };
 
         _context.UserLocations.Add(entity);
-        return _context.SaveChangesAsync();
+        await _context.SaveChangesAsync();
+
+        return entity.Id;
     }
 
-    public Task ChangeAddress(int id, AddressDto address)
+    public async Task ChangeAddress(int id, SaveAddressDto address)
     {
-        var entity = _context.UserLocations.Find(id);
+        var entity = await _context.UserLocations
+            .Include(u => u.Coordinates)
+            .FirstOrDefaultAsync(u => u.Id == id && !u.IsDeleted);
         if (entity is null)
         {
             throw new NotFoundException($"Address {id} was not found.");
         }
 
-        entity.LocationName = address.LocationName;
+        entity.LocationName = address.Name;
         entity.City = address.City;
         entity.Area = address.Area;
         entity.Street = address.Street;
-        entity.BuildingNO = address.BuildingNO;
+        entity.BuildingNO = address.BuildingNo;
         entity.Floor = address.Floor;
         entity.Notes = address.Notes;
-        entity.CoordinatesID = address.CoordinatesID;
 
-        return _context.SaveChangesAsync();
+        if (entity.Coordinates is not null)
+        {
+            entity.Coordinates.Longitude = address.Longitude;
+            entity.Coordinates.Latitude = address.Latitude;
+        }
+        else
+        {
+            entity.Coordinates = new Coordinates
+            {
+                Longitude = address.Longitude,
+                Latitude = address.Latitude,
+                IsDeleted = false
+            };
+        }
+
+        await _context.SaveChangesAsync();
     }
 
     public Task DeleteAddress(int id)

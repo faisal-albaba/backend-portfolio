@@ -23,8 +23,14 @@ public class CartService : ICartService
         _rules = rules;
     }
 
-    public async Task<CartDto?> GetCart(int customerId)
+    public async Task<CartDto> GetCart(int customerId)
     {
+        var customerExists = await _context.Users
+            .IgnoreQueryFilters()
+            .AnyAsync(u => u.Id == customerId);
+        if (!customerExists)
+            throw new NotFoundException($"Customer {customerId} was not found.");
+
         var cart = await _context.Orders
             .Include(o => o.OrderLines)
                 .ThenInclude(ol => ol.OrderProductOptions)
@@ -41,7 +47,14 @@ public class CartService : ICartService
 
         if (cart is null)
         {
-            return null;
+            return new CartDto
+            {
+                CustomerId = customerId,
+                StoreId = null,
+                StoreName = null,
+                Lines = new List<CartLineDto>(),
+                DeliveryFee = 0
+            };
         }
 
         var store = cart.OrderLines
