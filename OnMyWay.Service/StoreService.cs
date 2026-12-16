@@ -176,13 +176,13 @@ public class StoreService : IStoreService
             throw new NotFoundException($"Store {storeId} was not found.");
 
         return await _context.Products
-            .Where(p => p.StoreID == storeId && !p.IsDeleted && p.IsAvailable && p.StockQuantity > 0)
+            .Where(p => p.StoreID == storeId && !p.IsDeleted)
             .Select(p => new MenuItemDto(
                 p.Id,
                 p.Name,
                 p.Price,
                 p.StoreSection.Section.Name,
-                p.IsAvailable
+                p.IsAvailable && p.StockQuantity > 0
             ))
             .ToListAsync();
     }

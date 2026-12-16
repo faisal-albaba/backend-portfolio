@@ -70,7 +70,7 @@ public class OrderService : IOrderService
                 throw new BusinessRuleException($"Product {pq.Key} is deleted.");
             }
 
-            if (!product.IsAvailable)
+            if (!product.IsAvailable || product.StockQuantity == 0)
             {
                 throw new BusinessRuleException($"Product {product.Name} is sold out.");
             }

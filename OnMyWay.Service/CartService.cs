@@ -116,7 +116,7 @@ public class CartService : ICartService
             throw new NotFoundException($"Product {dto.ProductId} was not found.");
         }
 
-        if (!product.IsAvailable)
+        if (!product.IsAvailable || product.StockQuantity == 0)
         {
             throw new BusinessRuleException($"{product.Name} is sold out.");
         }
@@ -143,7 +143,7 @@ public class CartService : ICartService
         {
             ProductId = product.Id,
             ProductName = product.Name,
-            IsSoldOut = !product.IsAvailable,
+            IsSoldOut = !product.IsAvailable || product.StockQuantity == 0,
             StoreId = product.StoreSection.Store.Id,
             StoreName = product.StoreSection.Store.Name,
             StoreIsPaused = !product.StoreSection.Store.IsWorking,

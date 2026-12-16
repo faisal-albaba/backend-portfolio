@@ -90,7 +90,7 @@ public class ProductService : IProductService
                 Name = p.Name,
                 Price = p.Price,
                 StockQuantity = p.StockQuantity,
-                IsSoldOut = !p.IsAvailable,
+                IsSoldOut = !p.IsAvailable || p.StockQuantity == 0,
                 StoreId = p.StoreID,
                 StoreName = p.Store.Name,
                 MenuSectionName = p.StoreSection.Section.Name
