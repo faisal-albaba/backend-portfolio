@@ -193,29 +193,42 @@ var productAndProductOptions = new List<ProductAndProductOption>();
 string[] groupNames = { "Size", "Extras", "Sauce", "Toppings", "Drink Size" };
 string[] optionNames = { "Small", "Medium", "Large", "Extra Cheese", "Pickles", "Jalape\u00f1os", "Garlic Sauce", "Ketchup", "Spicy Mayo", "BBQ Sauce" };
 
+var storeOptionGroups = new Dictionary<int, List<OptionGroup>>();
 int optGroupCounter = 0;
 foreach (var store in stores)
 {
-    for (int g = 0; g < 3; g++)
-        optionGroups.Add(new OptionGroup { Name = groupNames[optGroupCounter++ % groupNames.Length] });
+    var groupsForStore = new List<OptionGroup>
+    {
+        new() { Name = "Size" },
+        new() { Name = "Extras" },
+        new() { Name = groupNames[2 + (optGroupCounter++ % (groupNames.Length - 2))] }
+    };
+    storeOptionGroups[store.Id] = groupsForStore;
+    optionGroups.AddRange(groupsForStore);
 }
 context.OptionGroups.AddRange(optionGroups);
 await context.SaveChangesAsync();
 totalWritten += optionGroups.Count;
 Report("OptionGroups", totalWritten, stopwatch);
 
+var optionsByGroup = new Dictionary<int, List<ProductOption>>();
+var optCountRand = new Random(1503);
 int optCounter = 0;
 foreach (var og in optionGroups)
 {
-    int optionCount = new Random(1503 + optCounter).Next(2, 6);
+    int optionCount = optCountRand.Next(2, 6);
+    var groupOptions = new List<ProductOption>(optionCount);
     for (int o = 0; o < optionCount; o++)
     {
-        productOptions.Add(new ProductOption
+        var opt = new ProductOption
         {
             Name = optionNames[optCounter % optionNames.Length] + $" {o + 1}"
-        });
+        };
+        groupOptions.Add(opt);
+        productOptions.Add(opt);
         optCounter++;
     }
+    optionsByGroup[og.Id] = groupOptions;
 }
 context.ProductOptions.AddRange(productOptions);
 await context.SaveChangesAsync();
@@ -225,17 +238,22 @@ Report("ProductOptions", totalWritten, stopwatch);
 foreach (var store in stores)
 {
     var storeProducts = products.Where(p => p.StoreID == store.Id).ToList();
-    var storeOGs = optionGroups.Where(og => og.Id >= (store.Id - 1) * 3 && og.Id < store.Id * 3).ToList();
+    var storeOGs = storeOptionGroups[store.Id];
     foreach (var product in storeProducts.Take(100))
+    {
         foreach (var og in storeOGs.Take(2))
+        {
+            bool isSize = og.Name is "Size" or "Drink Size";
             productAndOptionGroups.Add(new ProductAndOptionGroup
             {
                 ProductID = product.Id,
                 OptionGroupID = og.Id,
-                MinQty = 0,
-                MaxQty = 3,
-                IsRequired = false
+                MinQty = isSize ? 1 : 0,
+                MaxQty = isSize ? 1 : 3,
+                IsRequired = isSize
             });
+        }
+    }
 }
 context.ProductAndOptionGroups.AddRange(productAndOptionGroups);
 await context.SaveChangesAsync();
@@ -246,16 +264,22 @@ var prodOptRand = new Random(1504);
 foreach (var store in stores)
 {
     var storeProducts = products.Where(p => p.StoreID == store.Id).Take(100).ToList();
+    var storeOGs = storeOptionGroups[store.Id].Take(2).ToList();
     foreach (var product in storeProducts)
     {
-        var opts = productOptions.OrderBy(_ => prodOptRand.Next()).Take(new Random(1505).Next(2, 6)).ToList();
-        foreach (var opt in opts)
-            productAndProductOptions.Add(new ProductAndProductOption
+        foreach (var og in storeOGs)
+        {
+            foreach (var opt in optionsByGroup[og.Id])
             {
-                ProductID = product.Id,
-                ProductOptionID = opt.Id,
-                Price = Math.Round(prodOptRand.Next(0, 200) / 100m, 3)
-            });
+                productAndProductOptions.Add(new ProductAndProductOption
+                {
+                    ProductID = product.Id,
+                    ProductOptionID = opt.Id,
+                    OptionGroupID = og.Id,
+                    Price = Math.Round(prodOptRand.Next(0, 200) / 100m, 3)
+                });
+            }
+        }
     }
 }
 context.ProductAndProductOptions.AddRange(productAndProductOptions);
