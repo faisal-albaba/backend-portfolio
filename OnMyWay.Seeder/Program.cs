@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
@@ -248,8 +248,8 @@ foreach (var store in stores)
             {
                 ProductID = product.Id,
                 OptionGroupID = og.Id,
-                MinQty = isSize ? 1 : 0,
-                MaxQty = isSize ? 1 : 3,
+                MinQty = isSize ? (byte)1 : (byte)0,
+                MaxQty = isSize ? (byte)1 : (byte)3,
                 IsRequired = isSize
             });
         }
