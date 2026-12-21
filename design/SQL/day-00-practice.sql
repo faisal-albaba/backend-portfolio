@@ -8,6 +8,7 @@ select c.FirstName+ ' ' + c.LastName as CustomerName, s.Name as StoreName, x.Tot
     ROW_NUMBER() OVER (PARTITION BY StoreId ORDER BY SUM(Price) DESC, CustomerId ASC) AS RowNum 
     
     from [order] 
+    where Status = 2
     group by 
         CustomerID, 
         StoreID 
@@ -27,6 +28,7 @@ with x as (
     ROW_NUMBER() OVER (PARTITION BY StoreId ORDER BY SUM(Price) DESC, CustomerId ASC) AS RowNum 
     
     from [order] 
+    where Status = 2
     group by 
         CustomerID, 
         StoreID 
@@ -36,8 +38,6 @@ left join Store s on x.StoreID = s.ID
 left join Customer c on x.CustomerId = c.ID
 
 where x.RowNum = 1;
-
-select * from [order] where status = 2;
 
 
 
