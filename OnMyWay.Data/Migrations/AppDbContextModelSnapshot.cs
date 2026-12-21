@@ -151,6 +151,9 @@ namespace OnMyWay.Data.Migrations
                         .HasPrecision(0)
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<decimal>("DeliveryFee")
+                        .HasColumnType("decimal(18, 3)");
+
                     b.Property<int?>("DriverID")
                         .HasColumnType("int");
 
@@ -320,6 +323,11 @@ namespace OnMyWay.Data.Migrations
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
+
+                    b.Property<string>("OptionName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<int>("OrderLineID")
                         .HasColumnType("int");

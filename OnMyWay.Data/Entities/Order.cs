@@ -15,6 +15,7 @@ public class Order : BaseEntity
     public string OrderCode { get; set; } = string.Empty;
     public string? Note { get; set; }
     public decimal ItemsTotal { get; set; }
+    public decimal DeliveryFee { get; set; }
     public decimal Total { get; set; }
 
     public Store Store { get; set; } = null!;

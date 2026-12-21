@@ -93,19 +93,26 @@ public class OrderService : IOrderService
             .Distinct()
             .ToList();
 
-        var allOptionPrices = _context.ProductAndProductOptions
+        var allOptionSnapshots = _context.ProductAndProductOptions
             .IgnoreQueryFilters()
             .Where(ppo => productIds.Contains(ppo.ProductID))
+            .Select(ppo => new
+            {
+                ppo.ProductID,
+                ppo.ProductOptionID,
+                ppo.Price,
+                OptionName = ppo.ProductOption.Name
+            })
             .ToList()
             .Where(ppo => optionPriceKeys.Any(k => k.ProductID == ppo.ProductID && k.ProductOptionID == ppo.ProductOptionID))
-            .ToDictionary(ppo => (ppo.ProductID, ppo.ProductOptionID), ppo => ppo.Price);
+            .ToDictionary(ppo => (ppo.ProductID, ppo.ProductOptionID));
 
         var itemsTotal = cartLines.Sum(ol =>
         {
             var productPrice = products[ol.ProductID].Price;
             var optionsTotal = ol.OrderProductOptions
                 .Where(opo => !opo.IsDeleted)
-                .Sum(opo => allOptionPrices.TryGetValue((ol.ProductID, opo.ProductOptionID), out var price) ? price : 0m);
+                .Sum(opo => allOptionSnapshots.TryGetValue((ol.ProductID, opo.ProductOptionID), out var opt) ? opt.Price : 0m);
             return (productPrice + optionsTotal) * ol.Quantity;
         });
 
@@ -151,6 +158,7 @@ public class OrderService : IOrderService
                     IsCart = false,
                     OrderCode = orderCode,
                     ItemsTotal = itemsTotal,
+                    DeliveryFee = deliveryFee,
                     Total = total,
                     Note = dto.Note
                 };
@@ -173,11 +181,13 @@ public class OrderService : IOrderService
 
                     foreach (var opo in line.OrderProductOptions.Where(opo => !opo.IsDeleted))
                     {
+                        allOptionSnapshots.TryGetValue((line.ProductID, opo.ProductOptionID), out var optSnapshot);
                         _context.OrderProductOptions.Add(new OrderProductOption
                         {
                             OrderLine = orderLine,
                             ProductOptionID = opo.ProductOptionID,
-                            PriceSnapshot = allOptionPrices.TryGetValue((line.ProductID, opo.ProductOptionID), out var price) ? price : 0m
+                            OptionName = optSnapshot?.OptionName ?? string.Empty,
+                            PriceSnapshot = optSnapshot?.Price ?? 0m
                         });
                     }
 
@@ -262,7 +272,7 @@ public class OrderService : IOrderService
                     .Where(opo => !opo.IsDeleted)
                     .Select(opo => new OrderLineOptionDto
                     {
-                        OptionName = opo.ProductOption?.Name ?? string.Empty,
+                        OptionName = opo.OptionName,
                         ExtraPrice = opo.PriceSnapshot
                     })
                     .ToList()
@@ -288,7 +298,7 @@ public class OrderService : IOrderService
             StoreName = order.Store?.Name ?? string.Empty,
             Note = order.Note,
             ItemsTotal = order.ItemsTotal,
-            DeliveryFee = order.Total - order.ItemsTotal,
+            DeliveryFee = order.DeliveryFee,
             Total = order.Total,
             Status = order.OrderStatus.ToString(),
             PaymentMethod = order.PaymentMethod.ToString(),

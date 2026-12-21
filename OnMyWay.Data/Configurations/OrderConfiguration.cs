@@ -57,6 +57,10 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
             .HasColumnType("decimal(18, 3)")
             .IsRequired();
 
+        builder.Property(x => x.DeliveryFee)
+            .HasColumnType("decimal(18, 3)")
+            .IsRequired();
+
         builder.Property(x => x.Total)
             .HasColumnType("decimal(18, 3)")
             .IsRequired();

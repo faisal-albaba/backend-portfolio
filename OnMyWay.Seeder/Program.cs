@@ -384,7 +384,7 @@ var allProducts = context.Products.IgnoreQueryFilters()
     .ToList();
 var productByStore = allProducts.GroupBy(p => p.StoreID).ToDictionary(g => g.Key, g => g.ToList());
 var productOptionLinks = context.ProductAndProductOptions.IgnoreQueryFilters()
-    .Select(ppo => new { ppo.ProductID, ppo.ProductOptionID, ppo.Price })
+    .Select(ppo => new { ppo.ProductID, ppo.ProductOptionID, ppo.Price, OptionName = ppo.ProductOption.Name })
     .ToList();
 
 Console.WriteLine($"Lookup data: {storeList.Count} stores, {allUsers.Count} users, {allDrivers.Count} drivers, {allProducts.Count} products, {allAddresses.Count} addresses");
@@ -396,7 +396,7 @@ var userAddressLookup = allAddresses
     .ToDictionary(g => g.Key, g => g.Select(a => a.Id).ToArray());
 var productOptionLookup = productOptionLinks
     .GroupBy(opo => opo.ProductID)
-    .ToDictionary(g => g.Key, g => g.Select(opo => new { opo.ProductOptionID, opo.Price }).ToArray());
+    .ToDictionary(g => g.Key, g => g.Select(opo => new { opo.ProductOptionID, opo.Price, opo.OptionName }).ToArray());
 
 // ---------------------------------------------------------------------------
 // Order status distribution
@@ -496,6 +496,7 @@ while (orderIndex < 300000)
             IsDeleted = false,
             OrderCode = orderCode,
             ItemsTotal = 0,
+            DeliveryFee = store.DeliveryFee,
             Total = 0,
             Note = orderIndex % 10 == 0 ? "Please ring the bell." : null
         });
@@ -515,6 +516,7 @@ while (orderIndex < 300000)
     orderTable.Columns.Add("IsDeleted", typeof(bool));
     orderTable.Columns.Add("OrderCode", typeof(string));
     orderTable.Columns.Add("ItemsTotal", typeof(decimal));
+    orderTable.Columns.Add("DeliveryFee", typeof(decimal));
     orderTable.Columns.Add("Total", typeof(decimal));
     orderTable.Columns.Add("Note", typeof(string));
     orderTable.Columns.Add("CreatedAtUtc", typeof(DateTime));
@@ -537,6 +539,7 @@ while (orderIndex < 300000)
             false,
             order.OrderCode,
             0m,
+            order.DeliveryFee,
             0m,
             order.Note,
             DateTime.UtcNow,
@@ -561,6 +564,7 @@ while (orderIndex < 300000)
     bulkCopy.ColumnMappings.Add("IsDeleted", "IsDeleted");
     bulkCopy.ColumnMappings.Add("OrderCode", "OrderCode");
     bulkCopy.ColumnMappings.Add("ItemsTotal", "ItemsTotal");
+    bulkCopy.ColumnMappings.Add("DeliveryFee", "DeliveryFee");
     bulkCopy.ColumnMappings.Add("Total", "Total");
     bulkCopy.ColumnMappings.Add("Note", "Note");
     bulkCopy.ColumnMappings.Add("CreatedAtUtc", "CreatedAtUtc");
@@ -570,7 +574,7 @@ while (orderIndex < 300000)
 
     // INSERT from temp table into [Order] with OUTPUT INSERTED.Id
     var maxOrderIdBefore = await ExecScalar<int>("SELECT ISNULL(MAX(Id), 0) FROM [Order]");
-    await ExecNonQuery("INSERT INTO [Order] (Id, UserID, StoreID, LocationID, DriverID, OrderPlacedAt, OrderStatus, PaymentMethod, IsCart, IsDeleted, OrderCode, ItemsTotal, Total, Note, CreatedAtUtc, UpdatedAtUtc, DeletedAtUtc) SELECT Id, UserID, StoreID, LocationID, DriverID, OrderPlacedAt, OrderStatus, PaymentMethod, IsCart, IsDeleted, OrderCode, ItemsTotal, Total, Note, CreatedAtUtc, UpdatedAtUtc, DeletedAtUtc FROM #TempOrders");
+    await ExecNonQuery("INSERT INTO [Order] (Id, UserID, StoreID, LocationID, DriverID, OrderPlacedAt, OrderStatus, PaymentMethod, IsCart, IsDeleted, OrderCode, ItemsTotal, DeliveryFee, Total, Note, CreatedAtUtc, UpdatedAtUtc, DeletedAtUtc) SELECT Id, UserID, StoreID, LocationID, DriverID, OrderPlacedAt, OrderStatus, PaymentMethod, IsCart, IsDeleted, OrderCode, ItemsTotal, DeliveryFee, Total, Note, CreatedAtUtc, UpdatedAtUtc, DeletedAtUtc FROM #TempOrders");
     var maxOrderIdAfter = await ExecScalar<int>("SELECT ISNULL(MAX(Id), 0) FROM [Order]");
     await ExecNonQuery("DROP TABLE #TempOrders");
 
@@ -670,6 +674,7 @@ while (orderIndex < 300000)
                     {
                         OrderLineID = 0,
                         ProductOptionID = opo.ProductOptionID,
+                        OptionName = opo.OptionName,
                         PriceSnapshot = opo.Price,
                         IsDeleted = false
                     });
@@ -758,6 +763,7 @@ while (orderIndex < 300000)
     optTable.Columns.Add("Id", typeof(int));
     optTable.Columns.Add("OrderLineID", typeof(int));
     optTable.Columns.Add("ProductOptionID", typeof(int));
+    optTable.Columns.Add("OptionName", typeof(string));
     optTable.Columns.Add("PriceSnapshot", typeof(decimal));
     optTable.Columns.Add("IsDeleted", typeof(bool));
     optTable.Columns.Add("CreatedAtUtc", typeof(DateTime));
@@ -771,6 +777,7 @@ while (orderIndex < 300000)
             ++optIdCounter,
             opt.OrderLineID,
             opt.ProductOptionID,
+            opt.OptionName,
             opt.PriceSnapshot,
             false,
             DateTime.UtcNow,
@@ -786,6 +793,7 @@ while (orderIndex < 300000)
     optBulkCopy.ColumnMappings.Add("Id", "Id");
     optBulkCopy.ColumnMappings.Add("OrderLineID", "OrderLineID");
     optBulkCopy.ColumnMappings.Add("ProductOptionID", "ProductOptionID");
+    optBulkCopy.ColumnMappings.Add("OptionName", "OptionName");
     optBulkCopy.ColumnMappings.Add("PriceSnapshot", "PriceSnapshot");
     optBulkCopy.ColumnMappings.Add("IsDeleted", "IsDeleted");
     optBulkCopy.ColumnMappings.Add("CreatedAtUtc", "CreatedAtUtc");
@@ -793,7 +801,7 @@ while (orderIndex < 300000)
     optBulkCopy.ColumnMappings.Add("DeletedAtUtc", "DeletedAtUtc");
     await optBulkCopy.WriteToServerAsync(optTable);
 
-    await ExecNonQuery("INSERT INTO [OrderProductOption] (Id, OrderLineID, ProductOptionID, PriceSnapshot, IsDeleted, CreatedAtUtc, UpdatedAtUtc, DeletedAtUtc) SELECT Id, OrderLineID, ProductOptionID, PriceSnapshot, IsDeleted, CreatedAtUtc, UpdatedAtUtc, DeletedAtUtc FROM #TempOrderProductOptions");
+    await ExecNonQuery("INSERT INTO [OrderProductOption] (Id, OrderLineID, ProductOptionID, OptionName, PriceSnapshot, IsDeleted, CreatedAtUtc, UpdatedAtUtc, DeletedAtUtc) SELECT Id, OrderLineID, ProductOptionID, OptionName, PriceSnapshot, IsDeleted, CreatedAtUtc, UpdatedAtUtc, DeletedAtUtc FROM #TempOrderProductOptions");
     await ExecNonQuery("DROP TABLE #TempOrderProductOptions");
 
     // Insert history using raw SQL bulk insert
