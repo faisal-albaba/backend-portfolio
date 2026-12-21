@@ -25,8 +25,7 @@ public class CartsController : ControllerBase
     public async Task<IActionResult> AddLine(int customerId, AddCartLineDto dto)
     {
         await _cartService.AddLine(customerId, dto);
-        var cart = await _cartService.GetCart(customerId);
-        return CreatedAtAction(nameof(GetCart), new { customerId }, cart);
+        return CreatedAtAction(nameof(GetCart), new { customerId }, null);
     }
 
     [HttpPut("ChangeQuantity")]

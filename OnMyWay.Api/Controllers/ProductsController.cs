@@ -17,7 +17,7 @@ public class ProductsController : ControllerBase
     }
 
     [HttpGet("SearchProducts")]
-    public async Task<IActionResult> SearchProducts(
+    public async Task<ActionResult<PagedResultDto<ProductSearchItemDto>>> SearchProducts(
         [FromQuery] int? storeId,
         [FromQuery] string? text,
         [FromQuery] decimal? minPrice,

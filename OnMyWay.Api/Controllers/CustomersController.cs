@@ -17,47 +17,49 @@ public class CustomersController : ControllerBase
     }
 
     [HttpGet("{userId}/addresses")]
-    public Task<List<AddressDto>> GetCustomerAddresses([FromRoute] int userId)
+    public async Task<ActionResult<List<AddressDto>>> GetCustomerAddresses([FromRoute] int userId)
     {
-        return _addressService.GetCustomerAddresses(userId);
+        return Ok(await _addressService.GetCustomerAddresses(userId));
     }
 
     [HttpGet("addresses/{id}")]
-    public Task<AddressDto> GetAddress([FromRoute] int id)
+    public async Task<ActionResult<AddressDto>> GetAddress([FromRoute] int id)
     {
-        return _addressService.GetAddress(id);
+        return Ok(await _addressService.GetAddress(id));
     }
 
     [HttpPost("{userId}/addresses")]
-    public async Task<int> AddAddress([FromRoute] int userId, SaveAddressDto address)
+    public async Task<IActionResult> AddAddress([FromRoute] int userId, SaveAddressDto address)
     {
-        return await _addressService.AddAddress(userId, address);
+        var newAddressId = await _addressService.AddAddress(userId, address);
+        return CreatedAtAction(nameof(GetAddress), new { id = newAddressId }, null);
     }
 
     [HttpPut("addresses/{id}")]
-    public async Task ChangeAddress([FromRoute] int id, SaveAddressDto address)
+    public async Task<IActionResult> ChangeAddress([FromRoute] int id, SaveAddressDto address)
     {
         await _addressService.ChangeAddress(id, address);
+        return NoContent();
     }
 
     [HttpDelete("addresses/{id}")]
-    public Task DeleteAddress([FromRoute] int id)
+    public async Task<IActionResult> DeleteAddress([FromRoute] int id)
     {
-        return _addressService.DeleteAddress(id);
+        await _addressService.DeleteAddress(id);
+        return NoContent();
     }
 
     [HttpPost("AddCustomer")]
     public async Task<IActionResult> AddCustomer(SaveCustomerDto dto)
     {
         var customerId = await _customerService.AddCustomer(dto);
-        return Created($"/v1/Customers/GetCustomer?customerId={customerId}", new { CustomerId = customerId });
+        return CreatedAtAction(nameof(GetCustomer), new { customerId }, null);
     }
 
     [HttpGet("GetCustomer")]
-    public async Task<IActionResult> GetCustomer(int customerId)
+    public async Task<ActionResult<CustomerDto>> GetCustomer(int customerId)
     {
-        var customer = await _customerService.GetCustomer(customerId);
-        return Ok(customer);
+        return Ok(await _customerService.GetCustomer(customerId));
     }
 
     [HttpPut("ChangeCustomer")]
