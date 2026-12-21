@@ -116,24 +116,6 @@ public class CartService : ICartService
             throw new NotFoundException($"Product {dto.ProductId} was not found.");
         }
 
-        if (!product.IsAvailable || product.StockQuantity == 0)
-        {
-            throw new BusinessRuleException($"{product.Name} is sold out.");
-        }
-
-        // Validate option IDs belong to this product
-        var validOptionIds = product.ProductOptions
-            .Select(ppo => ppo.ProductOptionID)
-            .ToHashSet();
-
-        foreach (var optionId in dto.OptionIds)
-        {
-            if (!validOptionIds.Contains(optionId))
-            {
-                throw new BusinessRuleException($"Option {optionId} is not an option of {product.Name}.");
-            }
-        }
-
         // Build NewCartLineDto for rules — real groups, each with only its own options
         var productOptionGroups = product.ProductOptionGroups
             .Where(pog => !pog.IsDeleted)
