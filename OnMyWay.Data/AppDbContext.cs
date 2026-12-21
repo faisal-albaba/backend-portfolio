@@ -17,7 +17,6 @@ public class AppDbContext : DbContext
     public DbSet<Store> Stores => Set<Store>();
     public DbSet<StoreWorkingHours> StoreWorkingHours => Set<StoreWorkingHours>();
     public DbSet<StoreScheduleOverride> StoreScheduleOverrides => Set<StoreScheduleOverride>();
-    public DbSet<StoreDeliveryZone> StoreDeliveryZones => Set<StoreDeliveryZone>();
     public DbSet<Section> Sections => Set<Section>();
     public DbSet<StoreSection> StoreSections => Set<StoreSection>();
     public DbSet<Product> Products => Set<Product>();

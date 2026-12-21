@@ -132,9 +132,9 @@ public class AddressService : IAddressService
         await _context.SaveChangesAsync();
     }
 
-    public Task DeleteAddress(int id)
+    public async Task DeleteAddress(int id)
     {
-        var entity = _context.UserLocations.Find(id);
+        var entity = await _context.UserLocations.FindAsync(id);
         if (entity is null)
         {
             throw new NotFoundException($"Address {id} was not found.");
@@ -142,6 +142,6 @@ public class AddressService : IAddressService
 
         _context.UserLocations.Remove(entity);
 
-        return _context.SaveChangesAsync();
+        await _context.SaveChangesAsync();
     }
 }

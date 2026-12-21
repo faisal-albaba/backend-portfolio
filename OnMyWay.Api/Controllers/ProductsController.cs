@@ -23,7 +23,7 @@ public class ProductsController : ControllerBase
         [FromQuery] decimal? minPrice,
         [FromQuery] decimal? maxPrice,
         [FromQuery] bool? inStockOnly,
-        [FromQuery] string? sortBy = "name",
+        [FromQuery] [AllowedValues("name", "price")] string? sortBy = "name",
         [FromQuery] bool? descending = false,
         [FromQuery] [Range(1, 100000)] int page = 1,
         [FromQuery] [AllowedValues(10, 20, 50)] int? pageSize = null)

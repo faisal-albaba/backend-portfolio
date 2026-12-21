@@ -71,8 +71,6 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.HasIndex(x => x.OrderCode).IsUnique();
         builder.HasIndex(x => new { x.StoreID, x.OrderPlacedAtUtc });
 
-        builder.HasIndex(x => new { x.StoreID, x.OrderPlacedAtUtc });
-
         builder.HasOne(x => x.Store)
             .WithMany(x => x.Orders)
             .HasForeignKey(x => x.StoreID)

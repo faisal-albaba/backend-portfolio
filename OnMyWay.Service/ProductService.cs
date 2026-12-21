@@ -29,12 +29,6 @@ public class ProductService : IProductService
         int page,
         int pageSize)
     {
-        var validSortBy = new[] { "name", "price" };
-        if (string.IsNullOrWhiteSpace(sortBy) || !validSortBy.Contains(sortBy.ToLowerInvariant()))
-        {
-            throw new BusinessRuleException($"Invalid sortBy value '{sortBy}'. Allowed values: name, price.");
-        }
-
         var isDescending = descending ?? false;
 
         var query = _context.Products
@@ -71,7 +65,7 @@ public class ProductService : IProductService
 
         var totalCount = await query.CountAsync();
 
-        var ordered = sortBy.ToLowerInvariant() switch
+        var ordered = (sortBy ?? "name").ToLowerInvariant() switch
         {
             "name" => isDescending
                 ? query.OrderByDescending(p => p.Name).ThenByDescending(p => p.Id)

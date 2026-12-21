@@ -110,7 +110,8 @@ public class StoreService : IStoreService
             throw new NotFoundException($"Store {storeId} was not found.");
         }
 
-        var today = (enDayOfWeek)((int)DateTime.UtcNow.DayOfWeek + 1);
+        var nowAmman = DateTime.UtcNow + TimeSpan.FromHours(3);
+        var today = (enDayOfWeek)((int)nowAmman.DayOfWeek + 1);
         var workingHours = store.WorkingHours
             .Where(wh => wh.DayOfWeek == today && !wh.IsDeleted)
             .FirstOrDefault();

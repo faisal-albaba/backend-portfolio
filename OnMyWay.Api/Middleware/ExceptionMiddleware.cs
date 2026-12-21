@@ -53,7 +53,7 @@ public class ExceptionMiddleware
             var problem = new Microsoft.AspNetCore.Mvc.ProblemDetails
             {
                 Status = StatusCodes.Status500InternalServerError,
-                Title = "Something went wrong"
+                Title = "Something went wrong. Give the traceId to support."
             };
             problem.Extensions["traceId"] = traceId;
 

@@ -668,49 +668,6 @@ namespace OnMyWay.Data.Migrations
                     b.ToTable("Store", (string)null);
                 });
 
-            modelBuilder.Entity("OnMyWay.Data.Entities.StoreDeliveryZone", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .ValueGeneratedOnAdd()
-                        .HasPrecision(0)
-                        .HasColumnType("datetime2(0)")
-                        .HasDefaultValueSql("SYSUTCDATETIME()");
-
-                    b.Property<DateTime?>("DeletedAtUtc")
-                        .HasPrecision(0)
-                        .HasColumnType("datetime2(0)");
-
-                    b.Property<decimal>("DeliveryFees")
-                        .HasColumnType("decimal(18, 3)");
-
-                    b.Property<bool>("IsDeleted")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("StoreID")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("UpdatedAtUtc")
-                        .HasPrecision(0)
-                        .HasColumnType("datetime2(0)");
-
-                    b.Property<string>("ZoneName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("StoreID");
-
-                    b.ToTable("StoreDeliveryZone", (string)null);
-                });
-
             modelBuilder.Entity("OnMyWay.Data.Entities.StoreScheduleOverride", b =>
                 {
                     b.Property<int>("Id")
@@ -1180,17 +1137,6 @@ namespace OnMyWay.Data.Migrations
                     b.Navigation("StoreType");
                 });
 
-            modelBuilder.Entity("OnMyWay.Data.Entities.StoreDeliveryZone", b =>
-                {
-                    b.HasOne("OnMyWay.Data.Entities.Store", "Store")
-                        .WithMany("DeliveryZones")
-                        .HasForeignKey("StoreID")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Store");
-                });
-
             modelBuilder.Entity("OnMyWay.Data.Entities.StoreScheduleOverride", b =>
                 {
                     b.HasOne("OnMyWay.Data.Entities.Store", "Store")
@@ -1305,8 +1251,6 @@ namespace OnMyWay.Data.Migrations
 
             modelBuilder.Entity("OnMyWay.Data.Entities.Store", b =>
                 {
-                    b.Navigation("DeliveryZones");
-
                     b.Navigation("Orders");
 
                     b.Navigation("ScheduleOverrides");

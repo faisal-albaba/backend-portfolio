@@ -48,7 +48,9 @@ public class OrderService : IOrderService
         // 4. Store not paused
         var store = await _context.Stores
             .FirstOrDefaultAsync(s => s.Id == cart.StoreID && !s.IsDeleted);
-        if (store is null || !store.IsWorking)
+        if (store is null)
+            throw new NotFoundException($"Store {cart.StoreID} was not found.");
+        if (!store.IsWorking)
             throw new BusinessRuleException($"Store {store.Name} has paused its orders.");
 
         // 5. Validate products (use IgnoreQueryFilters to see deleted products)
@@ -93,7 +95,7 @@ public class OrderService : IOrderService
             .Distinct()
             .ToList();
 
-        var allOptionSnapshots = _context.ProductAndProductOptions
+        var allOptionSnapshots = (await _context.ProductAndProductOptions
             .IgnoreQueryFilters()
             .Where(ppo => productIds.Contains(ppo.ProductID))
             .Select(ppo => new
@@ -103,7 +105,7 @@ public class OrderService : IOrderService
                 ppo.Price,
                 OptionName = ppo.ProductOption.Name
             })
-            .ToList()
+            .ToListAsync())
             .Where(ppo => optionPriceKeys.Any(k => k.ProductID == ppo.ProductID && k.ProductOptionID == ppo.ProductOptionID))
             .ToDictionary(ppo => (ppo.ProductID, ppo.ProductOptionID));
 
@@ -281,6 +283,7 @@ public class OrderService : IOrderService
 
         var statusHistory = order.StatusHistory
             .OrderBy(h => h.ChangedAtUtc)
+            .ThenBy(h => h.Id)
             .Select(h => new OrderStatusChangeDto
             {
                 OldStatus = h.OldStatus.ToString(),
