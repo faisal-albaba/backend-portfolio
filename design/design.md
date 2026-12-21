@@ -2,69 +2,63 @@
 
 ### Decision 1: How codes are stored
 
-- **The question:** How codes are stored
+- **The question:** How should codes and statuses (order status, payment method, gender, day of week, store type) be stored in the database?
 - **The ways I considered:**
-  - using enum + codes table
-  - using enums only
-- **My choice:** depends
-- **Why:**
-  - if I want to use the enum only, then it's not always changing thing, like day of week, no items are added everyday.
-  - if I want to use the enum + codes table, then it's a daily, or short term changing item.
+  - **Way A (Enums only):** Store codes as `tinyint` in SQL Server and keep the names in C# `enum` types.
+  - **Way B (Enum + code table):** Keep a SQL lookup table for each code with a foreign key, alongside the C# `enum`.
+- **My choice:** **Way A (Enums only)** for fixed codes (`enOrderStatus`, `enPaymentMethod`, `enGender`, `enDayOfWeek`), and a table (`StoreType`) for business categories that can grow.
+- **Why:** Statuses, payment methods, genders, and days of the week rarely change and are tied directly to application logic (`OrderStatusRules`). Keeping them as `tinyint` avoids extra lookup tables and joins on every order query, while `StoreType` stays in a table so new store types can be added as data.
 - **What it costs:**
-  - **enums only:** sql reports is plain numbers, with no details to show the numbers meanings. changing the codes require a new version of the code.
-  - **code table with enums:** joins makes performance worse. risk of consistency if one updated without the other.
+  - Raw SQL queries on `[Order]` or `[User]` show numbers (`1`, `2`, `4`) instead of human-readable labels unless decoded in a report or `CASE` expression.
+  - Adding a new status or payment method requires a code deployment rather than inserting a row.
 
-
-
+---
 
 ### Decision 2: Where the cart lives, and what happens at checkout
 
-- **The question:** Where is Sarah's cart stored (on her phone/client or in the database), which tables represent it, and what happens step by step when she places the order?
+- **The question:** Where is Sarah's cart kept (on her phone or in the database), which tables hold it, and what happens step by step when she places an order?
 - **The ways I considered:**
-  - phone only, in the database
-- **My choice:** Store the active cart in the database using `Order` (with `IsCart = 1`), `OrderLine`, and `OrderProductOption`, and transition it to a placed order at checkout.
-- **Why:** because the user can have multiple sign ins, from all his phones, he must see the same data. so if it's stored only in his phone, it won't show in other devices he own.
+  - **Client/phone only:** Store cart items locally on the device.
+  - **Database (`Order` with `IsCart = 1`):** Store the cart in `Order`, `OrderLine`, and `OrderProductOption` (later moved to `Cart`, `CartLine`, and `CartLineOption` in Part C).
+- **My choice:** Store the cart in the **database** (`Order` with `IsCart = 1`, `OrderLine`, and `OrderProductOption`). Sentence from the story: *"My cart remembers. I close the app. An hour later, I open the app on my other phone. My cart is still there, with the same three lines."*
+- **Why:** Because the cart lives in the database under Sarah's `UserId`, signing in on a second phone shows the exact same cart. When she taps Place order:
+  1. The cart row (`IsCart = 1`) stays in `Order`, and a **new** `Order` row (`IsCart = 0`, `OrderStatus = Pending`, `OrderCode`, `LocationId`, `PaymentMethod`, `OrderPlacedAt`, `ItemsTotal`, `DeliveryFee`, `Total`, `Note`) is created.
+  2. Each cart `OrderLine` and `OrderProductOption` is copied to a new `OrderLine` and `OrderProductOption` under the new `Order`, snapshotting current prices and names (`ProductName`, `PriceSnapshot`, `OptionName`).
+  3. The cart's `OrderLine` and `OrderProductOption` rows are soft-deleted (`IsDeleted = 1`, `DeletedAtUtc`), leaving the empty cart row ready for the next store.
 - **What it costs:**
-  - **Where is Sarah's cart kept (and sentence from the story):** Kept in the database (associated with her `UserID` via `Order` where `IsCart = 1`, `OrderLine`, and `OrderProductOption`). Story sentence: *"My cart remembers. I close the app. An hour later, I open the app on my other phone. My cart is still there, with the same three lines."*
-  - **Which tables hold the cart:** `Order` (with `IsCart = 1`, `UserID`, `StoreID`, etc.), `OrderLine` (`OrderID`, `ProductID`, `Quantity`, `Notes`, `PriceSnapshot`), and `OrderProductOption` (`OrderLineID`, `ProductOptionID`, `PriceSnapshot`).
-  - **What happens when Sarah taps Place order (step by step — rows made, values copied, rows deleted):**
-    1. **Rows made / updated:** The `Order` row transitions from cart to order (`IsCart` set from `1` to `0`), with checkout/order details set (`LocationID` for the chosen address, `OrderPlacedAt`, `OrderStatus`, `PaymentMethod`, and order notes if stored on the order/status record), and an `OrderStatus` history entry is recorded (`OrderID`, `OldStatus`, `NewStatus`, `Time`, `Notes`).
-    2. **Values copied (snapshotted):** Current prices are captured into `OrderLine.PriceSnapshot` and `OrderProductOption.PriceSnapshot` (referencing `ProductID` and `ProductOptionID`), preserving the prices at order time even if `Product.Price` or `ProductAndProductOption.Price` changes later.
-    3. **Rows deleted:** No rows must be deleted.
+  - Every cart read and add hits the database instead of local device memory.
+  - Sharing `[Order]` for both carts and placed orders requires filtering `IsCart` everywhere and keeping dummy/nullable checkout columns (`OrderPlacedAt`, `LocationID`) on cart rows until carts move to their own tables.
 
-
+---
 
 ### Decision 3: What the order keeps
 
-- **The question:** Which values does an order keep a snapshot of at checkout time (along with their table and column), and when a menu price later changes (e.g., 5.000 vs. 4.500), is that one fact stored twice or two different facts according to the *"Facts live once"* rule?
+- **The question:** Which values does an order keep a snapshot of at checkout time (with table and column), and when a menu price changes later (`5.000` vs `4.500`), is that one fact stored twice or two different facts under *"Each fact lives in one place"*?
 - **The ways I considered:**
-  - Snapshotting historical prices/values on the order/order-line/order-option records when the order is placed.
-- **My choice:** Snapshot historical prices at checkout time on `OrderLine.PriceSnapshot` and `OrderProductOption.PriceSnapshot` (and keep `OrderPlacedAt` on `Order` for when it was placed).
-- **Why:** In Section 10 of the story, prices and menu items can change or disappear later (Classic Burger from 4.500 to 5.000, Chicken Sandwich removed), yet past orders must still show what the customer actually paid and ordered at that time.
+  - **Live references only:** Read product/option names, prices, and fees from `Product`, `ProductOption`, `ProductAndProductOption`, and `Store` every time an order is viewed.
+  - **Checkout snapshots:** Copy historical values onto the order tables when the order is placed.
+- **My choice:** **Snapshot at checkout** across:
+  - `Order.ItemsTotal`, `Order.DeliveryFee`, `Order.Total`, `Order.OrderPlacedAt`, `Order.OrderCode`
+  - `OrderLine.ProductName`, `OrderLine.PriceSnapshot`
+  - `OrderProductOption.OptionName`, `OrderProductOption.PriceSnapshot`
+- **Why:** Menu prices (`5.000` vs `4.500`), option names, and delivery fees change over time, and products can be deleted. Those are **two different facts**, not one fact stored twice: `Product.Price` (`5.000`) is today's catalog price, while `OrderLine.PriceSnapshot` (`4.500`) is the historical price Sarah paid on that order.
 - **What it costs:**
-  - **Snapshot values (table and column):**
-    - `OrderLine.PriceSnapshot` (`decimal(18, 3)`) — product price at the time of the order (linked via `OrderLine.ProductID` and `OrderLine.OrderID`).
-    - `OrderProductOption.PriceSnapshot` (`decimal(18, 3)`) — option price at the time of the order (linked via `OrderProductOption.OrderLineID` and `OrderProductOption.ProductOptionID`).
-    - `Order.OrderPlacedAt` (`datetime2`) — timestamp when the order was placed.
-  - **One fact stored twice vs. two different facts ("Facts live once"):** They are **two different facts** (not the same fact duplicated):
-    - Current menu price (`Product.Price` = `5.000`) is the **current catalog price** today.
-    - Order snapshot price (`OrderLine.PriceSnapshot` = `4.500`) is a **historical fact** about what was charged on that specific past order.
-    - Because historical price paid is a distinct fact from today's menu price, storing `PriceSnapshot` does not violate *"Facts live once"*; it adds extra columns (`PriceSnapshot`) and requires writing/maintaining those snapshot values during order creation rather than reading live catalog prices retroactively.
+  - Extra columns and storage on `Order`, `OrderLine`, and `OrderProductOption`.
+  - Checkout must query and copy every live price, name, and fee inside one transaction rather than relying on foreign-key joins alone.
 
+---
 
+### Decision 4: When a store removes a product
 
-
-
-
-
-
-
-### Decision 4: How item options and customizations are stored
-
-- **The question:** How are product option groups, selectable options, option price add-ons, customer-selected options on an order line, and removed/discontinued catalog or saved records handled so they don't appear in active ordering while keeping history intact?
+- **The question:** When Grill House takes Chicken Sandwich off its menu forever, what does your design do to the product's row, how does Sarah's second order still show it, and how does your design tell a sold-out product from one taken off the menu?
 - **The ways I considered:**
- adding isdeleted, and deletedat fields to local tables.
-
-- **Why:** In the story, multiple products share an option group (like Grill House's Sauce group on Classic Burger and Chicken Sandwich), option rules constrain selections (Size: 1, Extras: up to 3, Sauce: up to 2), different option combinations create separate lines with snapshotted prices, and discontinued items/options (like a removed Chicken Sandwich) or removed addresses/stores must disappear from new ordering without breaking order history.
+  - **Hard `DELETE`:** Physically delete the row from `Product` when a store removes it.
+  - **Soft delete (`IsDeleted` + `DeletedAtUtc`):** Keep the row in `Product`, mark `IsDeleted = 1` with `DeletedAtUtc`, and hide it from menus and searches.
+- **My choice:** **Soft delete** (`IsDeleted = 1`, `DeletedAtUtc` set in UTC) on `Product` (separate from `IsAvailable` / `StockQuantity` for sold-out items).
+  - Running a real `DELETE` on Chicken Sandwich in SQL Server fails because `OrderLine` references `Product`:
+    > *[Run `USE MiniMyThings; DELETE FROM dbo.[Product] WHERE ID = 2;` in SSMS after Fix 11 and paste SQL Server's exact `Msg 547` foreign-key error line here.]*
+  - Sarah's second order still shows Chicken Sandwich (`3.750`) because the `Product` row stays in the table (preserving the foreign key) and `OrderLine` stores `ProductName` and `PriceSnapshot`.
+  - A **sold-out** product has `IsDeleted = 0` with `IsAvailable = 0` or `StockQuantity = 0` (stays visible on the menu, cannot be ordered); a **removed** product has `IsDeleted = 1` (hidden from all menus and searches).
 - **What it costs:**
-  - Requires more tables and joins (`OrderLine` -> `OrderProductOption` -> `ProductAndProductOption` / `ProductOption`), enforces selection/quantity rules (`MinQty`, `MaxQty`, `IsRequired`) at the application/validation layer, and adds `IsDeleted` and `DeletedAt` fields to local tables (`Product (local)`, `StoreSection (local)`, `ProductAndOptionGroup (local)`, `ProductAndProductOption (local)`) while filtering soft-deleted records out of regular ordering queries[cite: 5, 6].
+  - Deleted rows remain on disk and in indexes forever unless archived.
+  - Every catalog query needs a filter (`!IsDeleted` via EF Core global query filter), while historical order queries must remember `IgnoreQueryFilters()` so deleted products don't hide old order lines.
