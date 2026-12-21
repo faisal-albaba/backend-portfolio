@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using OnMyWay.Service;
+using OnMyWay.Service.Dtos;
 
 namespace OnMyWay.Api.Controllers;
 

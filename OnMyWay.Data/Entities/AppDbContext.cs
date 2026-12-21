@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OnMyWay.Data.Entities;
-using OnMyWay.Data.Interceptors;
-using OnMyWay.Data;
+
 namespace OnMyWay.Data;
 
 public class AppDbContext : DbContext
@@ -9,12 +8,6 @@ public class AppDbContext : DbContext
     public AppDbContext(DbContextOptions<AppDbContext> options)
         : base(options)
     {
-    }
-
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-    {
-        optionsBuilder.AddInterceptors(new AppSaveChangesInterceptor());
-        base.OnConfiguring(optionsBuilder);
     }
 
     public DbSet<Coordinates> Coordinates => Set<Coordinates>();

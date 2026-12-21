@@ -2,6 +2,7 @@ using System.Linq;
 using Microsoft.EntityFrameworkCore;
 using OnMyWay.Data;
 using OnMyWay.Data.Entities;
+using OnMyWay.Service.Dtos;
 using OnMyWay.Service.Exceptions;
 
 namespace OnMyWay.Service;
@@ -38,8 +39,7 @@ public class CustomerService : ICustomerService
             FirstName = dto.FirstName,
             LastName = dto.LastName,
             Gender = dto.Gender,
-            Email = dto.Email,
-            IsDeleted = false
+            Email = dto.Email
         };
         _context.Users.Add(user);
         await _context.SaveChangesAsync();

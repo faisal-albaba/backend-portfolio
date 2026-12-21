@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace OnMyWay.Service;
+namespace OnMyWay.Service.Dtos;
 
 public class SaveAddressDto
 {

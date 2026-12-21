@@ -45,7 +45,7 @@ public class StoresController : ControllerBase
     }
 
     [HttpGet("GetMenu")]
-    public async Task<ActionResult<List<MenuItemDto>>> GetMenu(int storeId)
+    public async Task<ActionResult<StoreMenuDto>> GetMenu(int storeId)
     {
         return Ok(await _storeService.GetMenu(storeId));
     }

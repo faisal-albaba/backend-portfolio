@@ -2,6 +2,7 @@ using System;
 using Microsoft.EntityFrameworkCore;
 using OnMyWay.Data;
 using OnMyWay.Data.Entities;
+using OnMyWay.Service.Dtos;
 using OnMyWay.Service.Exceptions;
 
 namespace OnMyWay.Service;
@@ -19,16 +20,20 @@ public class AddressService : IAddressService
     {
         return _context.UserLocations
             .Where(u => u.UserID == userId && !u.IsDeleted)
-            .Select(u => new AddressDto(
-                u.LocationName,
-                u.City,
-                u.Area,
-                u.Street,
-                u.BuildingNO,
-                u.Floor,
-                u.Notes,
-                u.CoordinatesID
-            ))
+            .Select(u => new AddressDto
+            {
+                Id = u.Id,
+                LocationName = u.LocationName,
+                City = u.City,
+                Area = u.Area,
+                Street = u.Street,
+                BuildingNO = u.BuildingNO,
+                Floor = u.Floor,
+                Notes = u.Notes,
+                CoordinatesID = u.CoordinatesID,
+                Latitude = u.Coordinates.Latitude,
+                Longitude = u.Coordinates.Longitude
+            })
             .ToListAsync();
     }
 
@@ -36,16 +41,20 @@ public class AddressService : IAddressService
     {
         var address = await _context.UserLocations
             .Where(u => u.Id == id && !u.IsDeleted)
-            .Select(u => new AddressDto(
-                u.LocationName,
-                u.City,
-                u.Area,
-                u.Street,
-                u.BuildingNO,
-                u.Floor,
-                u.Notes,
-                u.CoordinatesID
-            ))
+            .Select(u => new AddressDto
+            {
+                Id = u.Id,
+                LocationName = u.LocationName,
+                City = u.City,
+                Area = u.Area,
+                Street = u.Street,
+                BuildingNO = u.BuildingNO,
+                Floor = u.Floor,
+                Notes = u.Notes,
+                CoordinatesID = u.CoordinatesID,
+                Latitude = u.Coordinates.Latitude,
+                Longitude = u.Coordinates.Longitude
+            })
             .FirstOrDefaultAsync();
 
         if (address is null)
@@ -65,8 +74,7 @@ public class AddressService : IAddressService
         var coordinates = new Coordinates
         {
             Longitude = address.Longitude,
-            Latitude = address.Latitude,
-            IsDeleted = false
+            Latitude = address.Latitude
         };
         _context.Coordinates.Add(coordinates);
 
@@ -77,11 +85,10 @@ public class AddressService : IAddressService
             Area = address.Area,
             Street = address.Street,
             BuildingNO = address.BuildingNo,
-            Floor = address.Floor,
+            Floor = address.Floor ?? string.Empty,
             Notes = address.Notes,
             Coordinates = coordinates,
-            UserID = userId,
-            IsDeleted = false
+            UserID = userId
         };
 
         _context.UserLocations.Add(entity);
@@ -105,7 +112,7 @@ public class AddressService : IAddressService
         entity.Area = address.Area;
         entity.Street = address.Street;
         entity.BuildingNO = address.BuildingNo;
-        entity.Floor = address.Floor;
+        entity.Floor = address.Floor ?? string.Empty;
         entity.Notes = address.Notes;
 
         if (entity.Coordinates is not null)
@@ -118,8 +125,7 @@ public class AddressService : IAddressService
             entity.Coordinates = new Coordinates
             {
                 Longitude = address.Longitude,
-                Latitude = address.Latitude,
-                IsDeleted = false
+                Latitude = address.Latitude
             };
         }
 
@@ -134,8 +140,7 @@ public class AddressService : IAddressService
             throw new NotFoundException($"Address {id} was not found.");
         }
 
-        entity.IsDeleted = true;
-        entity.DeletedAtUtc = DateTime.UtcNow;
+        _context.UserLocations.Remove(entity);
 
         return _context.SaveChangesAsync();
     }

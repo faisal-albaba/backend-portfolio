@@ -38,6 +38,7 @@ await conn.OpenAsync();
 
 var options = new DbContextOptionsBuilder<AppDbContext>()
     .UseSqlServer(connectionString)
+    .AddInterceptors(new AppSaveChangesInterceptor())
     .Options;
 using var context = new AppDbContext(options);
 context.ChangeTracker.AutoDetectChangesEnabled = false;
@@ -127,7 +128,8 @@ foreach (var store in stores)
         storeSections.Add(new StoreSection
         {
             StoreID = store.Id,
-            SectionID = sections[sectionIndex % sections.Count].Id
+            SectionID = sections[sectionIndex % sections.Count].Id,
+            DisplayOrder = j + 1
         });
         sectionIndex++;
     }

@@ -14,10 +14,3 @@ public class PlaceOrderDto
     [MaxLength(200)]
     public string? Note { get; set; }
 }
-
-public class PlacedOrderDto
-{
-    public int OrderId { get; set; }
-    public string OrderCode { get; set; } = string.Empty;
-    public decimal Total { get; set; }
-}

@@ -149,7 +149,6 @@ public class OrderService : IOrderService
                     OrderStatus = enOrderStatus.Pending,
                     PaymentMethod = dto.PaymentMethod,
                     IsCart = false,
-                    IsDeleted = false,
                     OrderCode = orderCode,
                     ItemsTotal = itemsTotal,
                     Total = total,
@@ -168,8 +167,7 @@ public class OrderService : IOrderService
                         ProductName = products[line.ProductID].Name,
                         Quantity = line.Quantity,
                         PriceSnapshot = products[line.ProductID].Price,
-                        Notes = line.Notes,
-                        IsDeleted = false
+                        Notes = line.Notes
                     };
                     _context.OrderLines.Add(orderLine);
 
@@ -179,8 +177,7 @@ public class OrderService : IOrderService
                         {
                             OrderLine = orderLine,
                             ProductOptionID = opo.ProductOptionID,
-                            PriceSnapshot = allOptionPrices.TryGetValue((line.ProductID, opo.ProductOptionID), out var price) ? price : 0m,
-                            IsDeleted = false
+                            PriceSnapshot = allOptionPrices.TryGetValue((line.ProductID, opo.ProductOptionID), out var price) ? price : 0m
                         });
                     }
 
@@ -191,14 +188,9 @@ public class OrderService : IOrderService
                 // 10. Empty cart (soft-delete lines and options, keep cart row)
                 foreach (var line in cartLines)
                 {
-                    line.IsDeleted = true;
-                    line.DeletedAtUtc = DateTime.UtcNow;
-                    foreach (var opo in line.OrderProductOptions.Where(opo => !opo.IsDeleted))
-                    {
-                        opo.IsDeleted = true;
-                        opo.DeletedAtUtc = DateTime.UtcNow;
-                    }
+                    _context.OrderProductOptions.RemoveRange(line.OrderProductOptions.Where(opo => !opo.IsDeleted));
                 }
+                _context.OrderLines.RemoveRange(cartLines);
 
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
@@ -230,6 +222,7 @@ public class OrderService : IOrderService
                 .ThenInclude(ol => ol.Product)
             .Include(o => o.Store)
             .Include(o => o.Location)
+                .ThenInclude(l => l!.Coordinates)
             .Include(o => o.Driver)
             .Include(o => o.StatusHistory)
             .FirstOrDefaultAsync(o => o.Id == orderId && !o.IsCart);
@@ -238,7 +231,7 @@ public class OrderService : IOrderService
             throw new NotFoundException($"Order {orderId} was not found.");
 
         var deliveryAddress = order.Location is not null
-            ? new OnMyWay.Service.Dtos.AddressDto
+            ? new AddressDto
             {
                 Id = order.Location.Id,
                 LocationName = order.Location.LocationName,
@@ -247,7 +240,10 @@ public class OrderService : IOrderService
                 Street = order.Location.Street,
                 BuildingNO = order.Location.BuildingNO,
                 Floor = order.Location.Floor,
-                Notes = order.Location.Notes
+                Notes = order.Location.Notes,
+                CoordinatesID = order.Location.CoordinatesID,
+                Latitude = order.Location.Coordinates.Latitude,
+                Longitude = order.Location.Coordinates.Longitude
             }
             : null;
 

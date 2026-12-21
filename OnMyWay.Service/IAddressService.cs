@@ -1,3 +1,5 @@
+using OnMyWay.Service.Dtos;
+
 namespace OnMyWay.Service;
 
 public interface IAddressService
@@ -8,14 +10,3 @@ public interface IAddressService
     Task ChangeAddress(int id, SaveAddressDto address);
     Task DeleteAddress(int id);
 }
-
-public record AddressDto(
-    string LocationName,
-    string City,
-    string Area,
-    string Street,
-    string BuildingNO,
-    string Floor,
-    string? Notes,
-    int CoordinatesID
-);

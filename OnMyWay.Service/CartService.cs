@@ -151,15 +151,15 @@ public class CartService : ICartService
             {
                 Id = pog.OptionGroup.Id,
                 Name = pog.OptionGroup.Name,
-                MinQty = pog.MinQty,
-                MaxQty = pog.MaxQty,
+                MinOptions = pog.MinQty,
+                MaxOptions = pog.MaxQty,
                 Options = product.ProductOptions
                     .Where(ppo => ppo.OptionGroupID == pog.OptionGroup.Id)
                     .Select(ppo => new ProductOptionDto
                     {
                         Id = ppo.ProductOption.Id,
                         Name = ppo.ProductOption.Name,
-                        Price = ppo.Price
+                        ExtraPrice = ppo.Price
                     }).ToList()
             }).ToList(),
             ChosenOptionIds = dto.OptionIds,
@@ -196,7 +196,6 @@ public class CartService : ICartService
                 UserID = customerId,
                 StoreID = newLine.StoreId,
                 IsCart = true,
-                IsDeleted = false,
                 PaymentMethod = enPaymentMethod.Cash,
                 OrderStatus = enOrderStatus.Pending,
                 OrderPlacedAt = null,
@@ -215,8 +214,7 @@ public class CartService : ICartService
             ProductID = product.Id,
             Quantity = dto.Quantity,
             PriceSnapshot = product.Price,
-            Notes = dto.Note,
-            IsDeleted = false
+            Notes = dto.Note
         };
         _context.OrderLines.Add(orderLine);
         await _context.SaveChangesAsync(); // get order line ID
@@ -230,8 +228,7 @@ public class CartService : ICartService
             {
                 OrderLineID = orderLine.Id,
                 ProductOptionID = optionId,
-                PriceSnapshot = ppo?.Price ?? 0m,
-                IsDeleted = false
+                PriceSnapshot = ppo?.Price ?? 0m
             };
             _context.OrderProductOptions.Add(orderProductOption);
         }
@@ -266,15 +263,8 @@ public class CartService : ICartService
             throw new NotFoundException($"Order line {cartLineId} was not found.");
         }
 
-        orderLine.IsDeleted = true;
-        orderLine.DeletedAtUtc = DateTime.UtcNow;
-
-        // Soft-delete order product options too
-        foreach (var opo in orderLine.OrderProductOptions.Where(opo => !opo.IsDeleted))
-        {
-            opo.IsDeleted = true;
-            opo.DeletedAtUtc = DateTime.UtcNow;
-        }
+        _context.OrderProductOptions.RemoveRange(orderLine.OrderProductOptions);
+        _context.OrderLines.Remove(orderLine);
 
         await _context.SaveChangesAsync();
     }
@@ -301,15 +291,9 @@ public class CartService : ICartService
 
         foreach (var line in lines)
         {
-            line.IsDeleted = true;
-            line.DeletedAtUtc = DateTime.UtcNow;
-
-            foreach (var opo in line.OrderProductOptions.Where(opo => !opo.IsDeleted))
-            {
-                opo.IsDeleted = true;
-                opo.DeletedAtUtc = DateTime.UtcNow;
-            }
+            _context.OrderProductOptions.RemoveRange(line.OrderProductOptions);
         }
+        _context.OrderLines.RemoveRange(lines);
 
         await _context.SaveChangesAsync();
     }
