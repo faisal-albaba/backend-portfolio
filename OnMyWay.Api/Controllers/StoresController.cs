@@ -6,7 +6,7 @@ using OnMyWay.Service.Dtos;
 namespace OnMyWay.Api.Controllers;
 
 [ApiController]
-[Route("[controller]")]
+[Route("v1/Stores")]
 public class StoresController : ControllerBase
 {
     private readonly IStoreService _storeService;
@@ -16,7 +16,7 @@ public class StoresController : ControllerBase
         _storeService = storeService;
     }
 
-    [HttpGet]
+    [HttpGet("GetStores")]
     public async Task<ActionResult<List<StoreDto>>> GetStores()
     {
         return Ok(await _storeService.GetStores());
@@ -44,14 +44,14 @@ public class StoresController : ControllerBase
         return Ok(dashboard);
     }
 
-    [HttpGet("{storeId}/menu")]
-    public async Task<ActionResult<List<MenuItemDto>>> GetMenu([FromRoute] int storeId)
+    [HttpGet("GetMenu")]
+    public async Task<ActionResult<List<MenuItemDto>>> GetMenu(int storeId)
     {
         return Ok(await _storeService.GetMenu(storeId));
     }
 
-    [HttpGet("{storeId}/route")]
-    public async Task<ActionResult<StoreRouteDto>> GetRoute([FromRoute] int storeId, [FromQuery] int addressId)
+    [HttpGet("GetRoute")]
+    public async Task<ActionResult<StoreRouteDto>> GetRoute(int storeId, int addressId)
     {
         return Ok(await _storeService.GetRoute(storeId, addressId));
     }

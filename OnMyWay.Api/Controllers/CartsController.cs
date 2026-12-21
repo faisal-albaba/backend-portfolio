@@ -5,7 +5,7 @@ using OnMyWay.Service.Dtos;
 namespace OnMyWay.Api.Controllers;
 
 [ApiController]
-[Route("[controller]")]
+[Route("v1/Carts")]
 public class CartsController : ControllerBase
 {
     private readonly ICartService _cartService;

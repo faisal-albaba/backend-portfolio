@@ -2,11 +2,34 @@
 
 ## 1. Routes
 
-Action style: `GET /v1/{Controller}/{Action}?{id}=`. Controller name in PascalCase. Action name matches the method. Ids go as route segments or query parameters, never in the body for GET.
+Action style: `GET /v1/{Controller}/{Action}?{id}=`. Controller name in PascalCase, fixed explicitly on each controller (`[Route("v1/Stores")]`, never `[controller]` or `[action]`). Action name matches the method. Ids go as query parameters, never in the body for GET.
 
-- `Stores`: `GET /v1/Stores/GetStores`, `GET /v1/Stores/GetMenu?storeId=1`, `GET /v1/Stores/GetRoute?storeId=1&addressId=1`
-- `Customers`: `GET /v1/Customers/GetCustomerAddresses?userId=1`, `GET /v1/Customers/addresses/{id}`, `POST /v1/Customers/{userId}/addresses`, `PUT /v1/Customers/addresses/{id}`, `DELETE /v1/Customers/addresses/{id}`
-- `Carts`: `GET /v1/Carts/GetCart?customerId=1`, `POST /v1/Carts/AddLine`, `PUT /v1/Carts/ChangeQuantity`, `DELETE /v1/Carts/RemoveLine`, `DELETE /v1/Carts/EmptyCart`
+```text
+GET    /v1/Stores/GetStores
+GET    /v1/Stores/SearchStores
+GET    /v1/Stores/GetStoreDetails?storeId=
+GET    /v1/Stores/GetDashboard?storeId=
+GET    /v1/Stores/GetMenu?storeId=
+GET    /v1/Stores/GetRoute?storeId=&addressId=
+POST   /v1/Customers/AddCustomer
+GET    /v1/Customers/GetCustomer?customerId=
+PUT    /v1/Customers/ChangeCustomer?customerId=
+GET    /v1/Customers/GetAddresses?customerId=
+GET    /v1/Customers/GetAddress?addressId=
+POST   /v1/Customers/AddAddress?customerId=
+PUT    /v1/Customers/ChangeAddress?addressId=
+DELETE /v1/Customers/DeleteAddress?addressId=
+GET    /v1/Carts/GetCart?customerId=
+POST   /v1/Carts/AddLine?customerId=
+PUT    /v1/Carts/ChangeQuantity?cartLineId=
+DELETE /v1/Carts/RemoveLine?cartLineId=
+DELETE /v1/Carts/EmptyCart?customerId=
+POST   /v1/Orders/PlaceOrder?customerId=
+GET    /v1/Orders/GetOrderDetails?orderId=
+GET    /v1/Orders/GetOrders?customerId=
+PUT    /v1/Orders/ChangeStatus?orderId=
+GET    /v1/Products/SearchProducts
+```
 
 ## 2. Verbs
 

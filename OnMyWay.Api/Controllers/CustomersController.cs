@@ -4,7 +4,7 @@ using OnMyWay.Service;
 namespace OnMyWay.Api.Controllers;
 
 [ApiController]
-[Route("[controller]")]
+[Route("v1/Customers")]
 public class CustomersController : ControllerBase
 {
     private readonly IAddressService _addressService;
@@ -16,36 +16,36 @@ public class CustomersController : ControllerBase
         _customerService = customerService;
     }
 
-    [HttpGet("{userId}/addresses")]
-    public async Task<ActionResult<List<AddressDto>>> GetCustomerAddresses([FromRoute] int userId)
+    [HttpGet("GetAddresses")]
+    public async Task<ActionResult<List<AddressDto>>> GetAddresses(int customerId)
     {
-        return Ok(await _addressService.GetCustomerAddresses(userId));
+        return Ok(await _addressService.GetCustomerAddresses(customerId));
     }
 
-    [HttpGet("addresses/{id}")]
-    public async Task<ActionResult<AddressDto>> GetAddress([FromRoute] int id)
+    [HttpGet("GetAddress")]
+    public async Task<ActionResult<AddressDto>> GetAddress(int addressId)
     {
-        return Ok(await _addressService.GetAddress(id));
+        return Ok(await _addressService.GetAddress(addressId));
     }
 
-    [HttpPost("{userId}/addresses")]
-    public async Task<IActionResult> AddAddress([FromRoute] int userId, SaveAddressDto address)
+    [HttpPost("AddAddress")]
+    public async Task<IActionResult> AddAddress(int customerId, SaveAddressDto address)
     {
-        var newAddressId = await _addressService.AddAddress(userId, address);
-        return CreatedAtAction(nameof(GetAddress), new { id = newAddressId }, null);
+        var newAddressId = await _addressService.AddAddress(customerId, address);
+        return CreatedAtAction(nameof(GetAddress), new { addressId = newAddressId }, null);
     }
 
-    [HttpPut("addresses/{id}")]
-    public async Task<IActionResult> ChangeAddress([FromRoute] int id, SaveAddressDto address)
+    [HttpPut("ChangeAddress")]
+    public async Task<IActionResult> ChangeAddress(int addressId, SaveAddressDto address)
     {
-        await _addressService.ChangeAddress(id, address);
+        await _addressService.ChangeAddress(addressId, address);
         return NoContent();
     }
 
-    [HttpDelete("addresses/{id}")]
-    public async Task<IActionResult> DeleteAddress([FromRoute] int id)
+    [HttpDelete("DeleteAddress")]
+    public async Task<IActionResult> DeleteAddress(int addressId)
     {
-        await _addressService.DeleteAddress(id);
+        await _addressService.DeleteAddress(addressId);
         return NoContent();
     }
 

@@ -14,7 +14,7 @@
 
 ## Part 6
 
-**Route style:** I chose the REST style, with IDs in the path like `/Customers/{userId}/addresses` and `/Customers/addresses/{id}`, using `[FromRoute]`. The HTTP verb says what to do (GET reads, POST adds, PUT changes, DELETE removes), and the path names the thing being acted on. Most public APIs use this style, and it maps naturally to resources like stores, menus, and addresses.
+**Route style:** I chose the action style, `/v1/{Controller}/{Action}?{id}=` (for example `/v1/Customers/GetAddresses?customerId=` and `/v1/Customers/GetAddress?addressId=`), with fixed controller routes like `[Route("v1/Customers")]` and ids passed as query parameters. Every endpoint follows one predictable naming pattern (`Verb` + resource, matching the action method name), so once a client knows one route it can guess all the others.
 
 **Context must be scoped:** `AppDbContext` tracks database changes for one request; if it were a singleton, every request would share the same context, and data from one customer could leak into another's.
 
