@@ -180,7 +180,7 @@ public class CartService : ICartService
                 IsCart = true,
                 PaymentMethod = enPaymentMethod.Cash,
                 OrderStatus = enOrderStatus.Pending,
-                OrderPlacedAt = null,
+                OrderPlacedAtUtc = null,
                 DriverID = null,
                 LocationID = null,
                 OrderCode = Guid.NewGuid().ToString("N")[..12],

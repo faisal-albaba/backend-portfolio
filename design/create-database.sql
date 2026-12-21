@@ -14,238 +14,249 @@ GO
 USE MiniMyThings;
 GO
 
-
-
-
-
 CREATE TABLE dbo.[StoreType]
 (
-    [ID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [TypeName] nvarchar(50) NULL
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [TypeName] nvarchar(50) NOT NULL,
+    CONSTRAINT [PK_StoreType] PRIMARY KEY ([Id])
 );
-
 
 CREATE TABLE dbo.[Section]
 (
-    [ID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [Name] nvarchar(50) NULL
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [Name] nvarchar(50) NOT NULL,
+    CONSTRAINT [PK_Section] PRIMARY KEY ([Id])
 );
-
 
 CREATE TABLE dbo.[OptionGroup]
 (
-    [ID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [Name] nvarchar(50) NULL
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [Name] nvarchar(50) NOT NULL,
+    CONSTRAINT [PK_OptionGroup] PRIMARY KEY ([Id])
 );
-
 
 CREATE TABLE dbo.[ProductOption]
 (
-    [ID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [Name] nvarchar(50) NULL
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [Name] nvarchar(50) NOT NULL,
+    CONSTRAINT [PK_ProductOption] PRIMARY KEY ([Id])
 );
-
 
 CREATE TABLE dbo.[Driver]
 (
-    [ID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [Name] nvarchar(50) NULL,
-    [Phone] nvarchar(20) NULL
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [Name] nvarchar(50) NOT NULL,
+    [Phone] varchar(20) NOT NULL,
+    CONSTRAINT [PK_Driver] PRIMARY KEY ([Id])
 );
-
 
 CREATE TABLE dbo.[User]
 (
-    [ID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [PhoneNumber] nvarchar(20) NULL,
-    [FirstName] nvarchar(50) NULL,
-    [LastName] nvarchar(50) NULL,
-    [gender] tinyint NULL
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [PhoneNumber] varchar(20) NOT NULL,
+    [FirstName] nvarchar(50) NOT NULL,
+    [LastName] nvarchar(50) NOT NULL,
+    [Gender] tinyint NOT NULL,
+    CONSTRAINT [PK_User] PRIMARY KEY ([Id])
 );
-
 
 CREATE TABLE dbo.[Coordinates]
 (
-    [ID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [Longitude] decimal(9,6) NULL,
-    [Latitude] decimal(9,6) NULL,
-    [IsDeleted] bit NULL
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [Longitude] decimal(9,6) NOT NULL,
+    [Latitude] decimal(9,6) NOT NULL,
+    [IsDeleted] bit NOT NULL,
+    CONSTRAINT [PK_Coordinates] PRIMARY KEY ([Id])
 );
-
 
 CREATE TABLE dbo.[Store]
 (
-    [ID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [Name] nvarchar(50) NULL,
-    [IsWorking] bit NULL,
-    [CoordinatesID] int NULL,
-    [StoreTypeID] int NULL,
-    FOREIGN KEY ([CoordinatesID]) REFERENCES dbo.[Coordinates]([ID]),
-    FOREIGN KEY ([StoreTypeID]) REFERENCES dbo.[StoreType]([ID])
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [Name] nvarchar(50) NOT NULL,
+    [IsWorking] bit NOT NULL,
+    [CoordinatesId] int NOT NULL,
+    [StoreTypeId] int NOT NULL,
+    CONSTRAINT [PK_Store] PRIMARY KEY ([Id])
 );
-
 
 CREATE TABLE dbo.[UserLocation]
 (
-    [ID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [LocationName] nvarchar(50) NULL,
-    [City] nvarchar(255) NULL,
-    [Area] nvarchar(50) NULL,
-    [Street] nvarchar(100) NULL,
-    [BuildingNO] nvarchar(10) NULL,
-    [Floor] nvarchar(10) NULL,
-    [CoordinatesID] int NULL,
-    [UserID] int NULL,
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [LocationName] nvarchar(50) NOT NULL,
+    [City] nvarchar(255) NOT NULL,
+    [Area] nvarchar(50) NOT NULL,
+    [Street] nvarchar(100) NOT NULL,
+    [BuildingNo] nvarchar(10) NOT NULL,
+    [Floor] nvarchar(10) NOT NULL,
+    [CoordinatesId] int NOT NULL,
+    [UserId] int NOT NULL,
     [Notes] nvarchar(max) NULL,
-    FOREIGN KEY ([CoordinatesID]) REFERENCES dbo.[Coordinates]([ID]),
-    FOREIGN KEY ([UserID]) REFERENCES dbo.[User]([ID])
+    CONSTRAINT [PK_UserLocation] PRIMARY KEY ([Id])
 );
-
 
 CREATE TABLE dbo.[StoreWorkingHours]
 (
-    [ID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [StoreID] int NULL,
-    [DayOfWeek] tinyint NULL,
-    [OpensAt] time NULL,
-    [ClosesAt] time NULL,
-    FOREIGN KEY ([StoreID]) REFERENCES dbo.[Store]([ID])
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [StoreId] int NOT NULL,
+    [DayOfWeek] tinyint NOT NULL,
+    [OpensAt] time(0) NOT NULL,
+    [ClosesAt] time(0) NOT NULL,
+    CONSTRAINT [PK_StoreWorkingHours] PRIMARY KEY ([Id])
 );
-
 
 CREATE TABLE dbo.[StoreScheduleOverride]
 (
-    [ID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [StoreID] int NULL,
-    [Date] datetime2 NULL,
-    [IsClosed] bit NULL,
-    [OpensAt] time NULL,
-    [ClosesAt] time NULL,
-    [Name] nvarchar(max) NULL,
-    [StartRange] datetime2 NULL,
-    [EndRange] datetime2 NULL,
-    FOREIGN KEY ([StoreID]) REFERENCES dbo.[Store]([ID])
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [StoreId] int NOT NULL,
+    [DateUtc] datetime2(0) NOT NULL,
+    [IsClosed] bit NOT NULL,
+    [OpensAt] time(0) NOT NULL,
+    [ClosesAt] time(0) NOT NULL,
+    [Name] nvarchar(100) NOT NULL,
+    [StartRangeUtc] datetime2(0) NOT NULL,
+    [EndRangeUtc] datetime2(0) NOT NULL,
+    CONSTRAINT [PK_StoreScheduleOverride] PRIMARY KEY ([Id])
 );
-
 
 CREATE TABLE dbo.[StoreDeliveryZone]
 (
-    [ID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [StoreID] int NULL,
-    [ZoneName] nvarchar(100) NULL,
-    [DeliveryFees] int NULL,
-    FOREIGN KEY ([StoreID]) REFERENCES dbo.[Store]([ID])
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [StoreId] int NOT NULL,
+    [ZoneName] nvarchar(100) NOT NULL,
+    [DeliveryFees] decimal(18,3) NOT NULL,
+    CONSTRAINT [PK_StoreDeliveryZone] PRIMARY KEY ([Id])
 );
-
 
 CREATE TABLE dbo.[StoreSection]
 (
-    [ID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [StoreID] int NULL,
-    [SectionID] int NULL,
-    [DisplayOrder] int NULL,
-    [IsDeleted] bit NULL,
-    [DeletedAt] datetime2 NULL,
-    FOREIGN KEY ([StoreID]) REFERENCES dbo.[Store]([ID]),
-    FOREIGN KEY ([SectionID]) REFERENCES dbo.[Section]([ID])
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [StoreId] int NOT NULL,
+    [SectionId] int NOT NULL,
+    [DisplayOrder] int NOT NULL,
+    [IsDeleted] bit NOT NULL,
+    [DeletedAtUtc] datetime2(0) NULL,
+    CONSTRAINT [PK_StoreSection] PRIMARY KEY ([Id])
 );
-
 
 CREATE TABLE dbo.[Product]
 (
-    [ID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [StoreSectionID] int NULL,
-    [StoreID] int NULL,
-    [Name] nvarchar(50) NULL,
-    [Price] decimal(18,3) NULL,
-    [IsAvailable] bit NULL,
-    [IsDeleted] bit NULL,
-    [DeletedAt] datetime2 NULL,
-    FOREIGN KEY ([StoreSectionID]) REFERENCES dbo.[StoreSection]([ID]),
-    FOREIGN KEY ([StoreID]) REFERENCES dbo.[Store]([ID])
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [StoreSectionId] int NOT NULL,
+    [Name] nvarchar(50) NOT NULL,
+    [Price] decimal(18,3) NOT NULL,
+    [IsAvailable] bit NOT NULL,
+    [IsDeleted] bit NOT NULL,
+    [DeletedAtUtc] datetime2(0) NULL,
+    CONSTRAINT [PK_Product] PRIMARY KEY ([Id])
 );
-
 
 CREATE TABLE dbo.[ProductAndOptionGroup]
 (
-    [ID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [OptionGroupID] int NULL,
-    [ProductID] int NULL,
-    [MinQty] tinyint NULL,
-    [MaxQty] tinyint NULL,
-    [IsRequired] bit NULL,
-    [IsDeleted] bit NULL,
-    [DeletedAt] datetime2 NULL,
-    FOREIGN KEY ([OptionGroupID]) REFERENCES dbo.[OptionGroup]([ID]),
-    FOREIGN KEY ([ProductID]) REFERENCES dbo.[Product]([ID])
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [OptionGroupId] int NOT NULL,
+    [ProductId] int NOT NULL,
+    [MinQty] tinyint NOT NULL,
+    [MaxQty] tinyint NOT NULL,
+    [IsRequired] bit NOT NULL,
+    [IsDeleted] bit NOT NULL,
+    [DeletedAtUtc] datetime2(0) NULL,
+    CONSTRAINT [PK_ProductAndOptionGroup] PRIMARY KEY ([Id])
 );
-
 
 CREATE TABLE dbo.[ProductAndProductOption]
 (
-    [ID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [ProductOptionID] int NULL,
-    [ProductID] int NULL,
-    [OptionGroupID] int NULL,
-    [Price] decimal(18,3) NULL,
-    [IsDeleted] bit NULL,
-    [DeletedAt] datetime2 NULL,
-    FOREIGN KEY ([ProductOptionID]) REFERENCES dbo.[ProductOption]([ID]),
-    FOREIGN KEY ([ProductID]) REFERENCES dbo.[Product]([ID]),
-    FOREIGN KEY ([OptionGroupID]) REFERENCES dbo.[OptionGroup]([ID])
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [ProductOptionId] int NOT NULL,
+    [ProductId] int NOT NULL,
+    [OptionGroupId] int NOT NULL,
+    [Price] decimal(18,3) NOT NULL,
+    [IsDeleted] bit NOT NULL,
+    [DeletedAtUtc] datetime2(0) NULL,
+    CONSTRAINT [PK_ProductAndProductOption] PRIMARY KEY ([Id])
 );
-
 
 CREATE TABLE dbo.[Order]
 (
-    [ID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [PaymentMethod] tinyint NULL,
-    [StoreID] int NULL,
-    [UserID] int NULL,
-    [DriverID] int NULL,
-    [LocationID] int NULL,
-    [OrderPlacedAt] datetime2 NULL,
-    [OrderStatus] tinyint NULL,
-    [IsCart] bit NULL,
-    FOREIGN KEY ([StoreID]) REFERENCES dbo.[Store]([ID]),
-    FOREIGN KEY ([UserID]) REFERENCES dbo.[User]([ID]),
-    FOREIGN KEY ([DriverID]) REFERENCES dbo.[Driver]([ID]),
-    FOREIGN KEY ([LocationID]) REFERENCES dbo.[UserLocation]([ID])
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [PaymentMethod] tinyint NOT NULL,
+    [StoreId] int NOT NULL,
+    [UserId] int NOT NULL,
+    [DriverId] int NULL,
+    [LocationId] int NULL,
+    [OrderPlacedAtUtc] datetime2(0) NULL,
+    [OrderStatus] tinyint NOT NULL,
+    [IsCart] bit NOT NULL,
+    CONSTRAINT [PK_Order] PRIMARY KEY ([Id])
 );
-
 
 CREATE TABLE dbo.[OrderLine]
 (
-    [ID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [ProductID] int NULL,
-    [PriceSnapshot] decimal(18,3) NULL,
-    [OrderID] int NULL,
-    [Quantity] int NULL,
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [ProductId] int NOT NULL,
+    [PriceSnapshot] decimal(18,3) NOT NULL,
+    [OrderId] int NOT NULL,
+    [Quantity] int NOT NULL,
     [Notes] nvarchar(max) NULL,
-    FOREIGN KEY ([ProductID]) REFERENCES dbo.[Product]([ID]),
-    FOREIGN KEY ([OrderID]) REFERENCES dbo.[Order]([ID])
+    CONSTRAINT [PK_OrderLine] PRIMARY KEY ([Id])
 );
-
 
 CREATE TABLE dbo.[OrderProductOption]
 (
-    [ID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [OrderLineID] int NULL,
-    [ProductOptionID] int NULL,
-    [PriceSnapshot] decimal(18,3) NULL,
-    FOREIGN KEY ([OrderLineID]) REFERENCES dbo.[OrderLine]([ID]),
-    FOREIGN KEY ([ProductOptionID]) REFERENCES dbo.[ProductOption]([ID])
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [OrderLineId] int NOT NULL,
+    [ProductOptionId] int NOT NULL,
+    [PriceSnapshot] decimal(18,3) NOT NULL,
+    CONSTRAINT [PK_OrderProductOption] PRIMARY KEY ([Id])
 );
-
 
 CREATE TABLE dbo.[OrderStatusHistory]
 (
-    [ID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [Status] nvarchar(20) NULL,
-    [Time] datetime2 NULL,
-    [Notes] nvarchar(max) NULL,
-    [OrderID] int NULL,
-    [OldStatus] tinyint NULL,
-    [NewStatus] tinyint NULL,
-    FOREIGN KEY ([OrderID]) REFERENCES dbo.[Order]([ID])
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [OrderId] int NOT NULL,
+    [OldStatus] tinyint NOT NULL,
+    [NewStatus] tinyint NOT NULL,
+    [ChangedAtUtc] datetime2(0) NOT NULL,
+    [Reason] nvarchar(200) NULL,
+    CONSTRAINT [PK_OrderStatusHistory] PRIMARY KEY ([Id])
 );
+
+-- Foreign keys
+ALTER TABLE dbo.[Store] ADD CONSTRAINT [FK_Store_Coordinates] FOREIGN KEY ([CoordinatesId]) REFERENCES dbo.[Coordinates]([Id]);
+ALTER TABLE dbo.[Store] ADD CONSTRAINT [FK_Store_StoreType] FOREIGN KEY ([StoreTypeId]) REFERENCES dbo.[StoreType]([Id]);
+
+ALTER TABLE dbo.[UserLocation] ADD CONSTRAINT [FK_UserLocation_Coordinates] FOREIGN KEY ([CoordinatesId]) REFERENCES dbo.[Coordinates]([Id]);
+ALTER TABLE dbo.[UserLocation] ADD CONSTRAINT [FK_UserLocation_User] FOREIGN KEY ([UserId]) REFERENCES dbo.[User]([Id]);
+
+ALTER TABLE dbo.[StoreWorkingHours] ADD CONSTRAINT [FK_StoreWorkingHours_Store] FOREIGN KEY ([StoreId]) REFERENCES dbo.[Store]([Id]);
+ALTER TABLE dbo.[StoreScheduleOverride] ADD CONSTRAINT [FK_StoreScheduleOverride_Store] FOREIGN KEY ([StoreId]) REFERENCES dbo.[Store]([Id]);
+ALTER TABLE dbo.[StoreDeliveryZone] ADD CONSTRAINT [FK_StoreDeliveryZone_Store] FOREIGN KEY ([StoreId]) REFERENCES dbo.[Store]([Id]);
+
+ALTER TABLE dbo.[StoreSection] ADD CONSTRAINT [FK_StoreSection_Store] FOREIGN KEY ([StoreId]) REFERENCES dbo.[Store]([Id]);
+ALTER TABLE dbo.[StoreSection] ADD CONSTRAINT [FK_StoreSection_Section] FOREIGN KEY ([SectionId]) REFERENCES dbo.[Section]([Id]);
+
+ALTER TABLE dbo.[Product] ADD CONSTRAINT [FK_Product_StoreSection] FOREIGN KEY ([StoreSectionId]) REFERENCES dbo.[StoreSection]([Id]);
+
+ALTER TABLE dbo.[ProductAndOptionGroup] ADD CONSTRAINT [FK_ProductAndOptionGroup_OptionGroup] FOREIGN KEY ([OptionGroupId]) REFERENCES dbo.[OptionGroup]([Id]);
+ALTER TABLE dbo.[ProductAndOptionGroup] ADD CONSTRAINT [FK_ProductAndOptionGroup_Product] FOREIGN KEY ([ProductId]) REFERENCES dbo.[Product]([Id]);
+
+ALTER TABLE dbo.[ProductAndProductOption] ADD CONSTRAINT [FK_ProductAndProductOption_ProductOption] FOREIGN KEY ([ProductOptionId]) REFERENCES dbo.[ProductOption]([Id]);
+ALTER TABLE dbo.[ProductAndProductOption] ADD CONSTRAINT [FK_ProductAndProductOption_Product] FOREIGN KEY ([ProductId]) REFERENCES dbo.[Product]([Id]);
+ALTER TABLE dbo.[ProductAndProductOption] ADD CONSTRAINT [FK_ProductAndProductOption_OptionGroup] FOREIGN KEY ([OptionGroupId]) REFERENCES dbo.[OptionGroup]([Id]);
+
+ALTER TABLE dbo.[Order] ADD CONSTRAINT [FK_Order_Store] FOREIGN KEY ([StoreId]) REFERENCES dbo.[Store]([Id]);
+ALTER TABLE dbo.[Order] ADD CONSTRAINT [FK_Order_User] FOREIGN KEY ([UserId]) REFERENCES dbo.[User]([Id]);
+ALTER TABLE dbo.[Order] ADD CONSTRAINT [FK_Order_Driver] FOREIGN KEY ([DriverId]) REFERENCES dbo.[Driver]([Id]);
+ALTER TABLE dbo.[Order] ADD CONSTRAINT [FK_Order_UserLocation] FOREIGN KEY ([LocationId]) REFERENCES dbo.[UserLocation]([Id]);
+
+ALTER TABLE dbo.[OrderLine] ADD CONSTRAINT [FK_OrderLine_Product] FOREIGN KEY ([ProductId]) REFERENCES dbo.[Product]([Id]);
+ALTER TABLE dbo.[OrderLine] ADD CONSTRAINT [FK_OrderLine_Order] FOREIGN KEY ([OrderId]) REFERENCES dbo.[Order]([Id]);
+
+ALTER TABLE dbo.[OrderProductOption] ADD CONSTRAINT [FK_OrderProductOption_OrderLine] FOREIGN KEY ([OrderLineId]) REFERENCES dbo.[OrderLine]([Id]);
+ALTER TABLE dbo.[OrderProductOption] ADD CONSTRAINT [FK_OrderProductOption_ProductOption] FOREIGN KEY ([ProductOptionId]) REFERENCES dbo.[ProductOption]([Id]);
+
+ALTER TABLE dbo.[OrderStatusHistory] ADD CONSTRAINT [FK_OrderStatusHistory_Order] FOREIGN KEY ([OrderId]) REFERENCES dbo.[Order]([Id]);
+
+-- Unique constraints
+ALTER TABLE dbo.[User] ADD CONSTRAINT [UQ_User_PhoneNumber] UNIQUE ([PhoneNumber]);
+ALTER TABLE dbo.[Driver] ADD CONSTRAINT [UQ_Driver_Phone] UNIQUE ([Phone]);
+GO

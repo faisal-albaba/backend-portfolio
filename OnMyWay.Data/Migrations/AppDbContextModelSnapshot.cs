@@ -87,7 +87,7 @@ namespace OnMyWay.Data.Migrations
                     b.Property<string>("Phone")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
+                        .HasColumnType("varchar(20)");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
                         .HasPrecision(0)
@@ -177,8 +177,8 @@ namespace OnMyWay.Data.Migrations
                         .HasMaxLength(12)
                         .HasColumnType("nvarchar(12)");
 
-                    b.Property<DateTime?>("OrderPlacedAt")
-                        .HasColumnType("datetime2");
+                    b.Property<DateTime?>("OrderPlacedAtUtc")
+                        .HasColumnType("datetime2(0)");
 
                     b.Property<byte>("OrderStatus")
                         .HasColumnType("tinyint");
@@ -210,7 +210,7 @@ namespace OnMyWay.Data.Migrations
 
                     b.HasIndex("UserID");
 
-                    b.HasIndex("StoreID", "OrderPlacedAt");
+                    b.HasIndex("StoreID", "OrderPlacedAtUtc");
 
                     b.ToTable("Order", (string)null);
                 });
@@ -433,9 +433,6 @@ namespace OnMyWay.Data.Migrations
                     b.Property<int>("StockQuantity")
                         .HasColumnType("int");
 
-                    b.Property<int>("StoreID")
-                        .HasColumnType("int");
-
                     b.Property<int>("StoreSectionID")
                         .HasColumnType("int");
 
@@ -444,8 +441,6 @@ namespace OnMyWay.Data.Migrations
                         .HasColumnType("datetime2(0)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("StoreID");
 
                     b.HasIndex("StoreSectionID");
 
@@ -691,8 +686,8 @@ namespace OnMyWay.Data.Migrations
                         .HasPrecision(0)
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<int>("DeliveryFees")
-                        .HasColumnType("int");
+                    b.Property<decimal>("DeliveryFees")
+                        .HasColumnType("decimal(18, 3)");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
@@ -725,7 +720,7 @@ namespace OnMyWay.Data.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<TimeOnly>("ClosesAt")
-                        .HasColumnType("time");
+                        .HasColumnType("time(0)");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .ValueGeneratedOnAdd()
@@ -733,15 +728,15 @@ namespace OnMyWay.Data.Migrations
                         .HasColumnType("datetime2(0)")
                         .HasDefaultValueSql("SYSUTCDATETIME()");
 
-                    b.Property<DateTime>("Date")
-                        .HasColumnType("datetime2");
+                    b.Property<DateTime>("DateUtc")
+                        .HasColumnType("datetime2(0)");
 
                     b.Property<DateTime?>("DeletedAtUtc")
                         .HasPrecision(0)
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<DateTime>("EndRange")
-                        .HasColumnType("datetime2");
+                    b.Property<DateTime>("EndRangeUtc")
+                        .HasColumnType("datetime2(0)");
 
                     b.Property<bool>("IsClosed")
                         .HasColumnType("bit");
@@ -754,10 +749,10 @@ namespace OnMyWay.Data.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<TimeOnly>("OpensAt")
-                        .HasColumnType("time");
+                        .HasColumnType("time(0)");
 
-                    b.Property<DateTime>("StartRange")
-                        .HasColumnType("datetime2");
+                    b.Property<DateTime>("StartRangeUtc")
+                        .HasColumnType("datetime2(0)");
 
                     b.Property<int>("StoreID")
                         .HasColumnType("int");
@@ -860,7 +855,7 @@ namespace OnMyWay.Data.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<TimeOnly>("ClosesAt")
-                        .HasColumnType("time");
+                        .HasColumnType("time(0)");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .ValueGeneratedOnAdd()
@@ -879,7 +874,7 @@ namespace OnMyWay.Data.Migrations
                         .HasColumnType("bit");
 
                     b.Property<TimeOnly>("OpensAt")
-                        .HasColumnType("time");
+                        .HasColumnType("time(0)");
 
                     b.Property<int>("StoreID")
                         .HasColumnType("int");
@@ -923,8 +918,7 @@ namespace OnMyWay.Data.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<byte>("Gender")
-                        .HasColumnType("tinyint")
-                        .HasColumnName("gender");
+                        .HasColumnType("tinyint");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
@@ -937,7 +931,7 @@ namespace OnMyWay.Data.Migrations
                     b.Property<string>("PhoneNumber")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
+                        .HasColumnType("varchar(20)");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
                         .HasPrecision(0)
@@ -1112,19 +1106,11 @@ namespace OnMyWay.Data.Migrations
 
             modelBuilder.Entity("OnMyWay.Data.Entities.Product", b =>
                 {
-                    b.HasOne("OnMyWay.Data.Entities.Store", "Store")
-                        .WithMany("Products")
-                        .HasForeignKey("StoreID")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("OnMyWay.Data.Entities.StoreSection", "StoreSection")
                         .WithMany("Products")
                         .HasForeignKey("StoreSectionID")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("Store");
 
                     b.Navigation("StoreSection");
                 });
@@ -1322,8 +1308,6 @@ namespace OnMyWay.Data.Migrations
                     b.Navigation("DeliveryZones");
 
                     b.Navigation("Orders");
-
-                    b.Navigation("Products");
 
                     b.Navigation("ScheduleOverrides");
 

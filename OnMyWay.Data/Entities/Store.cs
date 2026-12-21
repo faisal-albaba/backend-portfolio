@@ -14,6 +14,5 @@ public class Store : BaseEntity
     public ICollection<StoreScheduleOverride> ScheduleOverrides { get; set; } = new List<StoreScheduleOverride>();
     public ICollection<StoreDeliveryZone> DeliveryZones { get; set; } = new List<StoreDeliveryZone>();
     public ICollection<StoreSection> StoreSections { get; set; } = new List<StoreSection>();
-    public ICollection<Product> Products { get; set; } = new List<Product>();
     public ICollection<Order> Orders { get; set; } = new List<Order>();
 }

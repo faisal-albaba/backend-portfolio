@@ -152,7 +152,7 @@ public class OrderService : IOrderService
                     StoreID = cart.StoreID,
                     LocationID = dto.DeliveryAddressId,
                     DriverID = null,
-                    OrderPlacedAt = placedAtUtc,
+                    OrderPlacedAtUtc = placedAtUtc,
                     OrderStatus = enOrderStatus.Pending,
                     PaymentMethod = dto.PaymentMethod,
                     IsCart = false,
@@ -294,7 +294,7 @@ public class OrderService : IOrderService
         {
             OrderId = order.Id,
             OrderCode = order.OrderCode,
-            PlacedAtUtc = order.OrderPlacedAt ?? DateTime.MinValue,
+            PlacedAtUtc = order.OrderPlacedAtUtc ?? DateTime.MinValue,
             StoreName = order.Store?.Name ?? string.Empty,
             Note = order.Note,
             ItemsTotal = order.ItemsTotal,
@@ -327,7 +327,7 @@ public class OrderService : IOrderService
         var totalCount = await query.CountAsync();
 
         var orders = await query
-            .OrderByDescending(o => o.OrderPlacedAt)
+            .OrderByDescending(o => o.OrderPlacedAtUtc)
             .ThenByDescending(o => o.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
@@ -335,7 +335,7 @@ public class OrderService : IOrderService
             {
                 OrderId = o.Id,
                 OrderCode = o.OrderCode,
-                PlacedAtUtc = o.OrderPlacedAt ?? DateTime.MinValue,
+                PlacedAtUtc = o.OrderPlacedAtUtc ?? DateTime.MinValue,
                 Status = o.OrderStatus.ToString(),
                 StoreName = o.Store.Name,
                 LineCount = o.OrderLines.Count(ol => !ol.IsDeleted),

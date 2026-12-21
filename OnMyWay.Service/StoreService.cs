@@ -103,7 +103,6 @@ public class StoreService : IStoreService
         var store = await _context.Stores
             .Include(s => s.StoreType)
             .Include(s => s.WorkingHours)
-            .Include(s => s.Products)
             .FirstOrDefaultAsync(s => s.Id == storeId && !s.IsDeleted);
 
         if (store is null)
@@ -116,7 +115,8 @@ public class StoreService : IStoreService
             .Where(wh => wh.DayOfWeek == today && !wh.IsDeleted)
             .FirstOrDefault();
 
-        var productCount = store.Products.Count(p => !p.IsDeleted);
+        var productCount = await _context.Products
+            .CountAsync(p => p.StoreSection.StoreID == storeId);
 
         return new StoreDetailsDto
         {
@@ -150,13 +150,13 @@ public class StoreService : IStoreService
         // Query 1: today's count & revenue, and last-30-days average (one scan of the 30-day window)
         var window = await _context.Orders
             .Where(o => o.StoreID == storeId)
-            .Where(o => o.OrderPlacedAt >= thirtyDaysStartUtc && o.OrderPlacedAt < todayEndUtc)
+            .Where(o => o.OrderPlacedAtUtc >= thirtyDaysStartUtc && o.OrderPlacedAtUtc < todayEndUtc)
             .Where(o => o.OrderStatus != enOrderStatus.Declined && o.OrderStatus != enOrderStatus.Cancelled)
             .GroupBy(o => 1)
             .Select(g => new
             {
-                TodayOrderCount = g.Count(o => o.OrderPlacedAt >= todayStartUtc),
-                TodayRevenue = g.Sum(o => o.OrderPlacedAt >= todayStartUtc ? o.Total : 0m),
+                TodayOrderCount = g.Count(o => o.OrderPlacedAtUtc >= todayStartUtc),
+                TodayRevenue = g.Sum(o => o.OrderPlacedAtUtc >= todayStartUtc ? o.Total : 0m),
                 AverageOrderValue = g.Average(o => o.Total)
             })
             .FirstOrDefaultAsync();
@@ -168,7 +168,7 @@ public class StoreService : IStoreService
         // Query 2: top 5 products by quantity sold in the last 30 days
         var topProducts = await _context.OrderLines
             .Where(ol => ol.Order.StoreID == storeId)
-            .Where(ol => ol.Order.OrderPlacedAt >= thirtyDaysStartUtc && ol.Order.OrderPlacedAt < todayEndUtc)
+            .Where(ol => ol.Order.OrderPlacedAtUtc >= thirtyDaysStartUtc && ol.Order.OrderPlacedAtUtc < todayEndUtc)
             .Where(ol => ol.Order.OrderStatus != enOrderStatus.Declined && ol.Order.OrderStatus != enOrderStatus.Cancelled)
             .GroupBy(ol => ol.ProductName)
             .Select(g => new TopProductDto

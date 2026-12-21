@@ -29,7 +29,7 @@ public class StoreDeliveryZoneConfiguration : IEntityTypeConfiguration<StoreDeli
             .IsRequired();
 
         builder.Property(x => x.DeliveryFees)
-            .HasColumnType("int")
+            .HasColumnType("decimal(18, 3)")
             .IsRequired();
 
         builder.HasOne(x => x.Store)

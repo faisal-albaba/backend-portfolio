@@ -37,8 +37,8 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(x => x.LocationID)
             .HasColumnType("int");
 
-        builder.Property(x => x.OrderPlacedAt)
-            .HasColumnType("datetime2");
+        builder.Property(x => x.OrderPlacedAtUtc)
+            .HasColumnType("datetime2(0)");
 
         builder.Property(x => x.OrderStatus)
             .HasColumnType("tinyint")
@@ -69,9 +69,9 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
             .HasColumnType("nvarchar(200)");
 
         builder.HasIndex(x => x.OrderCode).IsUnique();
-        builder.HasIndex(x => new { x.StoreID, x.OrderPlacedAt });
+        builder.HasIndex(x => new { x.StoreID, x.OrderPlacedAtUtc });
 
-        builder.HasIndex(x => new { x.StoreID, x.OrderPlacedAt });
+        builder.HasIndex(x => new { x.StoreID, x.OrderPlacedAtUtc });
 
         builder.HasOne(x => x.Store)
             .WithMany(x => x.Orders)

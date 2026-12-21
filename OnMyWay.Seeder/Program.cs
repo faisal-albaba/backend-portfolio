@@ -168,7 +168,6 @@ foreach (var store in stores)
         products.Add(new Product
         {
             StoreSectionID = section.Id,
-            StoreID = store.Id,
             Name = store.StoreTypeID == restaurantTypeId ? $"Dish {nameRand.Next(1, 10000)}"
                 : store.StoreTypeID == groceryTypeId ? $"Item {nameRand.Next(1, 10000)}"
                 : $"Drink {nameRand.Next(1, 10000)}",
@@ -239,7 +238,8 @@ Report("ProductOptions", totalWritten, stopwatch);
 
 foreach (var store in stores)
 {
-    var storeProducts = products.Where(p => p.StoreID == store.Id).ToList();
+    var storeSectionIds = storeSections.Where(ss => ss.StoreID == store.Id).Select(ss => ss.Id).ToHashSet();
+    var storeProducts = products.Where(p => storeSectionIds.Contains(p.StoreSectionID)).ToList();
     var storeOGs = storeOptionGroups[store.Id];
     foreach (var product in storeProducts.Take(100))
     {
@@ -265,7 +265,8 @@ Report("ProductAndOptionGroups", totalWritten, stopwatch);
 var prodOptRand = new Random(1504);
 foreach (var store in stores)
 {
-    var storeProducts = products.Where(p => p.StoreID == store.Id).Take(100).ToList();
+    var storeSectionIds = storeSections.Where(ss => ss.StoreID == store.Id).Select(ss => ss.Id).ToHashSet();
+    var storeProducts = products.Where(p => storeSectionIds.Contains(p.StoreSectionID)).Take(100).ToList();
     var storeOGs = storeOptionGroups[store.Id].Take(2).ToList();
     foreach (var product in storeProducts)
     {
@@ -380,7 +381,7 @@ var allAddresses = context.UserLocations.IgnoreQueryFilters()
     .ToList();
 var allDrivers = context.Drivers.IgnoreQueryFilters().Select(d => d.Id).ToList();
 var allProducts = context.Products.IgnoreQueryFilters()
-    .Select(p => new { p.Id, p.StoreID, p.Price })
+    .Select(p => new { p.Id, p.StoreSection.StoreID, p.Price })
     .ToList();
 var productByStore = allProducts.GroupBy(p => p.StoreID).ToDictionary(g => g.Key, g => g.ToList());
 var productOptionLinks = context.ProductAndProductOptions.IgnoreQueryFilters()
@@ -489,7 +490,7 @@ while (orderIndex < 300000)
             StoreID = store.Id,
             LocationID = addressId,
             DriverID = driverId,
-            OrderPlacedAt = placedAtUtc,
+            OrderPlacedAtUtc = placedAtUtc,
             OrderStatus = status,
             PaymentMethod = paymentMethods[orderIndex % 2],
             IsCart = false,
@@ -509,7 +510,7 @@ while (orderIndex < 300000)
     orderTable.Columns.Add("StoreID", typeof(int));
     orderTable.Columns.Add("LocationID", typeof(int));
     orderTable.Columns.Add("DriverID", typeof(int));
-    orderTable.Columns.Add("OrderPlacedAt", typeof(DateTime));
+    orderTable.Columns.Add("OrderPlacedAtUtc", typeof(DateTime));
     orderTable.Columns.Add("OrderStatus", typeof(byte));
     orderTable.Columns.Add("PaymentMethod", typeof(byte));
     orderTable.Columns.Add("IsCart", typeof(bool));
@@ -532,7 +533,7 @@ while (orderIndex < 300000)
             order.StoreID,
             order.LocationID,
             order.DriverID,
-            order.OrderPlacedAt,
+            order.OrderPlacedAtUtc,
             (byte)order.OrderStatus,
             (byte)order.PaymentMethod,
             false,
@@ -557,7 +558,7 @@ while (orderIndex < 300000)
     bulkCopy.ColumnMappings.Add("StoreID", "StoreID");
     bulkCopy.ColumnMappings.Add("LocationID", "LocationID");
     bulkCopy.ColumnMappings.Add("DriverID", "DriverID");
-    bulkCopy.ColumnMappings.Add("OrderPlacedAt", "OrderPlacedAt");
+    bulkCopy.ColumnMappings.Add("OrderPlacedAtUtc", "OrderPlacedAtUtc");
     bulkCopy.ColumnMappings.Add("OrderStatus", "OrderStatus");
     bulkCopy.ColumnMappings.Add("PaymentMethod", "PaymentMethod");
     bulkCopy.ColumnMappings.Add("IsCart", "IsCart");
@@ -574,7 +575,7 @@ while (orderIndex < 300000)
 
     // INSERT from temp table into [Order] with OUTPUT INSERTED.Id
     var maxOrderIdBefore = await ExecScalar<int>("SELECT ISNULL(MAX(Id), 0) FROM [Order]");
-    await ExecNonQuery("INSERT INTO [Order] (Id, UserID, StoreID, LocationID, DriverID, OrderPlacedAt, OrderStatus, PaymentMethod, IsCart, IsDeleted, OrderCode, ItemsTotal, DeliveryFee, Total, Note, CreatedAtUtc, UpdatedAtUtc, DeletedAtUtc) SELECT Id, UserID, StoreID, LocationID, DriverID, OrderPlacedAt, OrderStatus, PaymentMethod, IsCart, IsDeleted, OrderCode, ItemsTotal, DeliveryFee, Total, Note, CreatedAtUtc, UpdatedAtUtc, DeletedAtUtc FROM #TempOrders");
+    await ExecNonQuery("INSERT INTO [Order] (Id, UserID, StoreID, LocationID, DriverID, OrderPlacedAtUtc, OrderStatus, PaymentMethod, IsCart, IsDeleted, OrderCode, ItemsTotal, DeliveryFee, Total, Note, CreatedAtUtc, UpdatedAtUtc, DeletedAtUtc) SELECT Id, UserID, StoreID, LocationID, DriverID, OrderPlacedAtUtc, OrderStatus, PaymentMethod, IsCart, IsDeleted, OrderCode, ItemsTotal, DeliveryFee, Total, Note, CreatedAtUtc, UpdatedAtUtc, DeletedAtUtc FROM #TempOrders");
     var maxOrderIdAfter = await ExecScalar<int>("SELECT ISNULL(MAX(Id), 0) FROM [Order]");
     await ExecNonQuery("DROP TABLE #TempOrders");
 
@@ -607,7 +608,7 @@ while (orderIndex < 300000)
 
         decimal itemsTotal = 0;
 
-        var histTime = order.OrderPlacedAt.Value.AddMinutes(5);
+        var histTime = order.OrderPlacedAtUtc.Value.AddMinutes(5);
         histBatch.Add(new OrderStatusHistory
         {
             CustomerOrderId = order.Id,

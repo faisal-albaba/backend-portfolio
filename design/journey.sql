@@ -5,7 +5,7 @@ GO
 -- Reference & Lookup Setup
 -- ============================================================================
 
-INSERT INTO StoreType (TypeName)VALUES
+INSERT INTO StoreType (TypeName) VALUES
     (N'Restaurant'),
     (N'Grocery'),
     (N'Cafe');
@@ -17,24 +17,24 @@ VALUES
     (35.898971, 31.972055, 0),
     (35.841006, 31.993120, 0);
 
--- Sarah (User ID = 1)
-INSERT INTO [User] (PhoneNumber, FirstName, LastName, gender)
+-- Sarah (User Id = 1)
+INSERT INTO [User] (PhoneNumber, FirstName, LastName, Gender)
 VALUES
-    (N'0790000000', N'Sarah', NULL, 2);
+    ('0795551234', N'Sarah', N'Haddad', 2);
 
--- Sarah's Locations (UserLocation ID = 1 Home, ID = 2 Work)
-INSERT INTO UserLocation (LocationName, City, Area, Street, BuildingNO, Floor, CoordinatesID, UserID, Notes)
+-- Sarah's Locations (UserLocation Id = 1 Home, Id = 2 Work)
+INSERT INTO UserLocation (LocationName, City, Area, Street, BuildingNo, Floor, CoordinatesId, UserId, Notes)
 VALUES
-    (N'Home', NULL,     NULL,        NULL,                      NULL, NULL, 1, 1, NULL),
-    (N'Work', N'Amman', N'Shmeisani', N'Al-Shareef Naser Street', 18,   5,    2, 1, NULL);
+    (N'Home', N'Amman', N'Khalda',    N'Wasfi Al-Tal Street',     N'12', N'3', 1, 1, N'Ring the bell'),
+    (N'Work', N'Amman', N'Shmeisani', N'Al-Shareef Naser Street', N'18', N'5', 2, 1, NULL);
 
--- Driver: Ahmad Khalil (Driver ID = 1)
+-- Driver: Ahmad Khalil (Driver Id = 1)
 INSERT INTO Driver (Name, Phone)
 VALUES
-    (N'Ahmad Khalil', N'0786660001');
+    (N'Ahmad Khalil', '0786660001');
 
--- Grill House (Store ID = 1, StoreTypeID = 1 [Restaurant], CoordinatesID = 3)
-INSERT INTO Store (Name, IsWorking, CoordinatesID, StoreTypeID)
+-- Grill House (Store Id = 1, StoreTypeId = 1 [Restaurant], CoordinatesId = 3)
+INSERT INTO Store (Name, IsWorking, CoordinatesId, StoreTypeId)
 VALUES
     (N'Grill House', 1, 3, 1);
 
@@ -42,7 +42,6 @@ GO
 
 -- ============================================================================
 -- Menu Setup (Sections, StoreSections, Products, OptionGroups, ProductOptions)
--- Verify exact table/column names against your create-database.sql before running
 -- ============================================================================
 
 INSERT INTO [Section] (Name)
@@ -52,19 +51,19 @@ VALUES
     (N'Sides'),
     (N'Drinks');
 
-INSERT INTO StoreSection (StoreID, SectionID, IsDeleted, DeletedAt)
+INSERT INTO StoreSection (StoreId, SectionId, DisplayOrder, IsDeleted, DeletedAtUtc)
 VALUES
-    (1, 1, 0, NULL),
-    (1, 2, 0, NULL),
-    (1, 3, 0, NULL),
-    (1, 4, 0, NULL);
+    (1, 1, 1, 0, NULL),
+    (1, 2, 2, 0, NULL),
+    (1, 3, 3, 0, NULL),
+    (1, 4, 4, 0, NULL);
 
-INSERT INTO [Product] (StoreSectionID, StoreID, Name, Price, IsAvailable, IsDeleted, DeletedAt)
+INSERT INTO [Product] (StoreSectionId, Name, Price, IsAvailable, IsDeleted, DeletedAtUtc)
 VALUES
-    (1, 1, N'Classic Burger',   4.500, 1, 0, NULL), -- ID 1
-    (2, 1, N'Chicken Sandwich', 3.750, 1, 0, NULL), -- ID 2
-    (3, 1, N'Fries',            1.250, 1, 0, NULL), -- ID 3
-    (4, 1, N'Cola',             0.750, 1, 0, NULL); -- ID 4
+    (1, N'Classic Burger',   4.500, 1, 0, NULL), -- Id 1
+    (2, N'Chicken Sandwich', 3.750, 1, 0, NULL), -- Id 2
+    (3, N'Fries',            1.250, 1, 0, NULL), -- Id 3
+    (4, N'Cola',             0.750, 1, 0, NULL); -- Id 4
 
 INSERT INTO OptionGroup (Name)
 VALUES
@@ -74,42 +73,43 @@ VALUES
 
 INSERT INTO ProductOption (Name)
 VALUES
-    (N'Regular'),    -- ID 1
-    (N'Large'),      -- ID 2
-    (N'Cheese'),     -- ID 3
-    (N'Pickles'),    -- ID 4
-    (N'Jalapeños'),  -- ID 5
-    (N'Garlic'),     -- ID 6
-    (N'Ketchup'),    -- ID 7
-    (N'Spicy mayo'); -- ID 8
+    (N'Regular'),    -- Id 1
+    (N'Large'),      -- Id 2
+    (N'Cheese'),     -- Id 3
+    (N'Pickles'),    -- Id 4
+    (N'Jalapeños'),  -- Id 5
+    (N'Garlic'),     -- Id 6
+    (N'Ketchup'),    -- Id 7
+    (N'Spicy mayo'); -- Id 8
 
 -- Link each product to its option groups
-INSERT INTO ProductAndOptionGroup (ProductID, OptionGroupID, MinQty, MaxQty, IsRequired)
+INSERT INTO ProductAndOptionGroup (ProductId, OptionGroupId, MinQty, MaxQty, IsRequired, IsDeleted, DeletedAtUtc)
 VALUES
-    (1, 1, 1, 1, 1),   -- Classic Burger → Size: exactly 1
-    (1, 2, 0, 3, 0),   -- Classic Burger → Extras: 0 to 3
-    (2, 3, 0, 3, 0);   -- Chicken Sandwich → Sauce: 0 to 3
+    (1, 1, 1, 1, 1, 0, NULL), -- Classic Burger -> Size: exactly 1
+    (1, 2, 0, 3, 0, 0, NULL), -- Classic Burger -> Extras: 0 to 3
+    (2, 3, 0, 3, 0, 0, NULL); -- Chicken Sandwich -> Sauce: 0 to 3
 
 -- Link each option to its product AND its correct group
-INSERT INTO ProductAndProductOption (ProductID, ProductOptionID, OptionGroupID, Price)
+INSERT INTO ProductAndProductOption (ProductId, ProductOptionId, OptionGroupId, Price, IsDeleted, DeletedAtUtc)
 VALUES
     -- Classic Burger: Size group
-    (1, 1, 1, 0.000), -- Regular
-    (1, 2, 1, 1.500), -- Large
+    (1, 1, 1, 0.000, 0, NULL), -- Regular
+    (1, 2, 1, 1.500, 0, NULL), -- Large
     -- Classic Burger: Extras group
-    (1, 3, 2, 0.500), -- Cheese
-    (1, 4, 2, 0.250), -- Pickles
+    (1, 3, 2, 0.500, 0, NULL), -- Cheese
+    (1, 4, 2, 0.250, 0, NULL), -- Pickles
     -- Chicken Sandwich: Sauce group
-    (2, 7, 3, 0.000); -- Ketchup
+    (2, 7, 3, 0.000, 0, NULL); -- Ketchup
 
 -- Check query after section 4: stores Sarah can order from on 2026-11-05 19:30 Amman time
-SELECT s.ID, s.Name
+SELECT s.Id, s.Name
 FROM Store s
 WHERE s.IsWorking = 1
   AND EXISTS (
       SELECT 1
       FROM [Product] p
-      WHERE p.StoreID = s.ID
+      INNER JOIN StoreSection ss ON p.StoreSectionId = ss.Id
+      WHERE ss.StoreId = s.Id
         AND p.IsAvailable = 1
         AND p.IsDeleted = 0
   );
@@ -121,8 +121,8 @@ GO
 -- Target totals: CartProductsTotal = 11.500, CartOptionsTotal = 2.000
 -- ============================================================================
 
--- Sarah's active cart header (Order ID = 1, IsCart = 1)
-INSERT INTO [Order] (PaymentMethod, StoreID, UserID, DriverID, LocationID, OrderPlacedAt, OrderStatus, IsCart)
+-- Sarah's active cart header (Order Id = 1, IsCart = 1)
+INSERT INTO [Order] (PaymentMethod, StoreId, UserId, DriverId, LocationId, OrderPlacedAtUtc, OrderStatus, IsCart)
 VALUES
     (1, 1, 1, NULL, 1, NULL, 0, 1);
 
@@ -131,14 +131,14 @@ VALUES
 -- Line 2: 1 x Classic Burger (4.500)
 -- Line 3: 2 x Fries (1.250 each = 2.500)
 -- Product subtotal = 4.500 + 4.500 + 2.500 = 11.500
-INSERT INTO OrderLine (ProductID, PriceSnapshot, OrderID, Quantity, Notes)
+INSERT INTO OrderLine (ProductId, PriceSnapshot, OrderId, Quantity, Notes)
 VALUES
-    (1, 4.500, 1, 1, NULL),         -- OrderLine ID 1
-    (1, 4.500, 1, 1, NULL),         -- OrderLine ID 2
-    (3, 1.250, 1, 2, N'No salt');  -- OrderLine ID 3
+    (1, 4.500, 1, 1, NULL),         -- OrderLine Id 1
+    (1, 4.500, 1, 1, NULL),         -- OrderLine Id 2
+    (3, 1.250, 1, 2, N'No salt');  -- OrderLine Id 3
 
 -- Cart options (total = 2.000 across lines)
-INSERT INTO OrderProductOption (OrderLineID, ProductOptionID, PriceSnapshot)
+INSERT INTO OrderProductOption (OrderLineId, ProductOptionId, PriceSnapshot)
 VALUES
     (1, 2, 1.500), -- Large on Line 1
     (1, 3, 0.500); -- Cheese on Line 1
@@ -146,14 +146,14 @@ VALUES
 -- Check queries after section 5
 SELECT COALESCE(SUM(ol.PriceSnapshot * ol.Quantity), 0) AS CartProductsTotal
 FROM OrderLine ol
-INNER JOIN [Order] o ON ol.OrderID = o.ID
-WHERE o.UserID = 1 AND o.IsCart = 1;
+INNER JOIN [Order] o ON ol.OrderId = o.Id
+WHERE o.UserId = 1 AND o.IsCart = 1;
 
 SELECT COALESCE(SUM(opo.PriceSnapshot * ol.Quantity), 0) AS CartOptionsTotal
 FROM OrderProductOption opo
-INNER JOIN OrderLine ol ON opo.OrderLineID = ol.ID
-INNER JOIN [Order] o ON ol.OrderID = o.ID
-WHERE o.UserID = 1 AND o.IsCart = 1;
+INNER JOIN OrderLine ol ON opo.OrderLineId = ol.Id
+INNER JOIN [Order] o ON ol.OrderId = o.Id
+WHERE o.UserId = 1 AND o.IsCart = 1;
 
 GO
 
@@ -162,99 +162,99 @@ GO
 -- Amman 2026-11-05 19:30 -> UTC 2026-11-05T16:30:00
 -- ============================================================================
 
--- Create placed order from Sarah's active cart row (Order ID = 2)
-INSERT INTO [Order] (PaymentMethod, StoreID, UserID, DriverID, LocationID, OrderPlacedAt, OrderStatus, IsCart)
+-- Create placed order from Sarah's active cart row (Order Id = 2)
+INSERT INTO [Order] (PaymentMethod, StoreId, UserId, DriverId, LocationId, OrderPlacedAtUtc, OrderStatus, IsCart)
 SELECT TOP (1)
-    o.PaymentMethod,
-    o.StoreID,
-    o.UserID,
-    1,                     -- DriverID: Ahmad Khalil
-    o.LocationID,
+    1,                     -- PaymentMethod: 1 = Cash
+    o.StoreId,
+    o.UserId,
+    1,                     -- DriverId: Ahmad Khalil
+    o.LocationId,
     '2026-11-05T16:30:00', -- UTC (19:30 Amman - 3h)
     4,                     -- Delivered
     0                      -- Placed order
 FROM [Order] o
-WHERE o.UserID = 1
+WHERE o.UserId = 1
   AND o.IsCart = 1
-ORDER BY o.ID DESC;
+ORDER BY o.Id DESC;
 
 -- Copy cart OrderLine rows into the placed order in one INSERT ... SELECT statement
-INSERT INTO OrderLine (ProductID, PriceSnapshot, OrderID, Quantity, Notes)
+INSERT INTO OrderLine (ProductId, PriceSnapshot, OrderId, Quantity, Notes)
 SELECT
-    ol.ProductID,
+    ol.ProductId,
     ol.PriceSnapshot,
-    placed.ID,
+    placed.Id,
     ol.Quantity,
     ol.Notes
 FROM OrderLine ol
 INNER JOIN [Order] cart
-    ON ol.OrderID = cart.ID
+    ON ol.OrderId = cart.Id
 CROSS APPLY (
-    SELECT TOP (1) o.ID
+    SELECT TOP (1) o.Id
     FROM [Order] o
-    WHERE o.UserID = 1
+    WHERE o.UserId = 1
       AND o.IsCart = 0
-      AND o.OrderPlacedAt = '2026-11-05T16:30:00'
-    ORDER BY o.ID DESC
+      AND o.OrderPlacedAtUtc = '2026-11-05T16:30:00'
+    ORDER BY o.Id DESC
 ) AS placed
-WHERE cart.UserID = 1
+WHERE cart.UserId = 1
   AND cart.IsCart = 1;
 
 -- Copy selected product options for the copied order lines in one INSERT ... SELECT statement
 WITH oldLines AS (
-    SELECT ol.ID,
-           ROW_NUMBER() OVER (ORDER BY ol.ID) AS rn
+    SELECT ol.Id,
+           ROW_NUMBER() OVER (ORDER BY ol.Id) AS rn
     FROM OrderLine ol
-    INNER JOIN [Order] cart ON ol.OrderID = cart.ID
-    WHERE cart.UserID = 1 AND cart.IsCart = 1
+    INNER JOIN [Order] cart ON ol.OrderId = cart.Id
+    WHERE cart.UserId = 1 AND cart.IsCart = 1
 ),
 newLines AS (
-    SELECT ol.ID,
-           ROW_NUMBER() OVER (ORDER BY ol.ID) AS rn
+    SELECT ol.Id,
+           ROW_NUMBER() OVER (ORDER BY ol.Id) AS rn
     FROM OrderLine ol
-    INNER JOIN [Order] o ON ol.OrderID = o.ID
-    WHERE o.UserID = 1 AND o.IsCart = 0 AND o.OrderPlacedAt = '2026-11-05T16:30:00'
+    INNER JOIN [Order] o ON ol.OrderId = o.Id
+    WHERE o.UserId = 1 AND o.IsCart = 0 AND o.OrderPlacedAtUtc = '2026-11-05T16:30:00'
 )
-INSERT INTO OrderProductOption (OrderLineID, ProductOptionID, PriceSnapshot)
+INSERT INTO OrderProductOption (OrderLineId, ProductOptionId, PriceSnapshot)
 SELECT
-    newLines.ID,
-    opo.ProductOptionID,
+    newLines.Id,
+    opo.ProductOptionId,
     opo.PriceSnapshot
 FROM OrderProductOption opo
-INNER JOIN oldLines ON opo.OrderLineID = oldLines.ID
+INNER JOIN oldLines ON opo.OrderLineId = oldLines.Id
 INNER JOIN newLines ON oldLines.rn = newLines.rn;
 
 -- Remove child cart line options first so FK_OrderProductOption_OrderLine does not block deletion
 DELETE opo
 FROM OrderProductOption opo
-INNER JOIN OrderLine ol ON opo.OrderLineID = ol.ID
-INNER JOIN [Order] cart ON ol.OrderID = cart.ID
-WHERE cart.UserID = 1 AND cart.IsCart = 1;
+INNER JOIN OrderLine ol ON opo.OrderLineId = ol.Id
+INNER JOIN [Order] cart ON ol.OrderId = cart.Id
+WHERE cart.UserId = 1 AND cart.IsCart = 1;
 
 -- Remove copied cart lines from the cart order
 DELETE ol
 FROM OrderLine ol
-INNER JOIN [Order] cart ON ol.OrderID = cart.ID
-WHERE cart.UserID = 1 AND cart.IsCart = 1;
+INNER JOIN [Order] cart ON ol.OrderId = cart.Id
+WHERE cart.UserId = 1 AND cart.IsCart = 1;
 
 -- First order status transitions in UTC (19:32 -> 16:32, 19:50 -> 16:50, 20:05 -> 17:05)
-INSERT INTO OrderStatusHistory (Status, [Time], Notes, OrderID, OldStatus, NewStatus)
+INSERT INTO OrderStatusHistory (OrderId, OldStatus, NewStatus, ChangedAtUtc, Reason)
 VALUES
-    (N'Accepted',  '2026-11-05T16:32:00', NULL, 2, 1, 2),
-    (N'PickedUp',  '2026-11-05T16:50:00', NULL, 2, 2, 3),
-    (N'Delivered', '2026-11-05T17:05:00', NULL, 2, 3, 4);
+    (2, 1, 2, '2026-11-05T16:32:00', NULL),
+    (2, 2, 3, '2026-11-05T16:50:00', NULL),
+    (2, 3, 4, '2026-11-05T17:05:00', NULL);
 
 -- Check queries after section 6
 SELECT COUNT(*) AS RemainingCartLines
 FROM OrderLine ol
-INNER JOIN [Order] cart ON ol.OrderID = cart.ID
-WHERE cart.UserID = 1 AND cart.IsCart = 1;
+INNER JOIN [Order] cart ON ol.OrderId = cart.Id
+WHERE cart.UserId = 1 AND cart.IsCart = 1;
 
-SELECT ol.ID, p.Name, ol.Quantity, ol.PriceSnapshot
+SELECT ol.Id, p.Name, ol.Quantity, ol.PriceSnapshot
 FROM OrderLine ol
-INNER JOIN [Product] p ON ol.ProductID = p.ID
-WHERE ol.OrderID = 2
-ORDER BY ol.ID;
+INNER JOIN [Product] p ON ol.ProductId = p.Id
+WHERE ol.OrderId = 2
+ORDER BY ol.Id;
 
 GO
 
@@ -263,57 +263,63 @@ GO
 -- Amman 2026-11-12 13:15 -> UTC 2026-11-12T10:15:00
 -- ============================================================================
 
--- Second order header (Order ID = 3)
-INSERT INTO [Order] (PaymentMethod, StoreID, UserID, DriverID, LocationID, OrderPlacedAt, OrderStatus, IsCart)
+-- Second order header (Order Id = 3)
+INSERT INTO [Order] (PaymentMethod, StoreId, UserId, DriverId, LocationId, OrderPlacedAtUtc, OrderStatus, IsCart)
 VALUES
-    (1, 1, 1, 1, 1, '2026-11-12T10:15:00', 4, 0);
+    (2, 1, 1, 1, 1, '2026-11-12T10:15:00', 4, 0);
 
-INSERT INTO OrderLine (ProductID, PriceSnapshot, OrderID, Quantity, Notes)
+INSERT INTO OrderLine (ProductId, PriceSnapshot, OrderId, Quantity, Notes)
 VALUES
     (2, 3.750, 3, 1, NULL), -- Chicken Sandwich 3.750
     (4, 0.750, 3, 1, NULL); -- Cola 0.750
 
-INSERT INTO OrderProductOption (OrderLineID, ProductOptionID, PriceSnapshot)
-SELECT ol.ID, po.ID, 0.000
+INSERT INTO OrderProductOption (OrderLineId, ProductOptionId, PriceSnapshot)
+SELECT ol.Id, po.Id, 0.000
 FROM OrderLine ol
 CROSS JOIN ProductOption po
-WHERE ol.OrderID = 3
-  AND ol.ProductID = 2
+WHERE ol.OrderId = 3
+  AND ol.ProductId = 2
   AND po.Name = N'Ketchup';
 
 -- Second order status transitions in UTC (13:16 -> 10:16, 13:30 -> 10:30, 13:45 -> 10:45)
-INSERT INTO OrderStatusHistory (Status, [Time], Notes, OrderID, OldStatus, NewStatus)
+INSERT INTO OrderStatusHistory (OrderId, OldStatus, NewStatus, ChangedAtUtc, Reason)
 VALUES
-    (N'Accepted',  '2026-11-12T10:16:00', NULL, 3, 1, 2),
-    (N'PickedUp',  '2026-11-12T10:30:00', NULL, 3, 2, 3),
-    (N'Delivered', '2026-11-12T10:45:00', NULL, 3, 3, 4);
+    (3, 1, 2, '2026-11-12T10:16:00', NULL),
+    (3, 2, 3, '2026-11-12T10:30:00', NULL),
+    (3, 3, 4, '2026-11-12T10:45:00', NULL);
 
 -- Update Classic Burger price to 5.000 while historical OrderLine keeps 4.500 snapshot
-UPDATE [Product]
-SET Price = 5.000
-WHERE StoreID = 1
-  AND Name = N'Classic Burger';
+UPDATE p
+SET p.Price = 5.000
+FROM [Product] p
+INNER JOIN StoreSection ss ON p.StoreSectionId = ss.Id
+WHERE ss.StoreId = 1
+  AND p.Name = N'Classic Burger';
 
 -- Section 10: Soft-delete Chicken Sandwich instead of hard DELETE
 -- (Test hard DELETE first in a separate query window under USE MiniMyThings; to record SQL Server's response under Decision 4)
-UPDATE [Product]
+UPDATE p
 SET
-    IsAvailable = 0,
-    IsDeleted   = 1,
-    DeletedAt   = SYSUTCDATETIME()
-WHERE StoreID = 1
-  AND Name = N'Chicken Sandwich';
+    p.IsAvailable  = 0,
+    p.IsDeleted    = 1,
+    p.DeletedAtUtc = SYSUTCDATETIME()
+FROM [Product] p
+INNER JOIN StoreSection ss ON p.StoreSectionId = ss.Id
+WHERE ss.StoreId = 1
+  AND p.Name = N'Chicken Sandwich';
 
 -- Check queries after section 10
 SELECT p.Name, p.Price
 FROM [Product] p
-WHERE p.StoreID = 1
+INNER JOIN StoreSection ss ON p.StoreSectionId = ss.Id
+WHERE ss.StoreId = 1
   AND p.IsDeleted = 0
   AND p.IsAvailable = 1
-ORDER BY p.ID;
+ORDER BY p.Id;
 
-SELECT ol.ID, p.Name, ol.Quantity, ol.PriceSnapshot
+SELECT ol.Id, p.Name, ol.Quantity, ol.PriceSnapshot
 FROM OrderLine ol
-INNER JOIN [Product] p ON ol.ProductID = p.ID
-WHERE ol.OrderID = 3
-ORDER BY ol.ID;
+INNER JOIN [Product] p ON ol.ProductId = p.Id
+WHERE ol.OrderId = 3
+ORDER BY ol.Id;
+GO
