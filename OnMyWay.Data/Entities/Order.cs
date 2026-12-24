@@ -11,7 +11,6 @@ public class Order : BaseEntity
     public int? LocationID { get; set; }
     public DateTime? OrderPlacedAtUtc { get; set; }
     public enOrderStatus OrderStatus { get; set; }
-    public bool IsCart { get; set; }
     public string OrderCode { get; set; } = string.Empty;
     public string? Note { get; set; }
     public decimal ItemsTotal { get; set; }

@@ -27,6 +27,9 @@ public class AppDbContext : DbContext
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderLine> OrderLines => Set<OrderLine>();
     public DbSet<OrderProductOption> OrderProductOptions => Set<OrderProductOption>();
+    public DbSet<Cart> Carts => Set<Cart>();
+    public DbSet<CartLine> CartLines => Set<CartLine>();
+    public DbSet<CartLineOption> CartLineOptions => Set<CartLineOption>();
     public DbSet<OrderStatusHistory> OrderStatusHistories => Set<OrderStatusHistory>();
     public DbSet<Driver> Drivers => Set<Driver>();
     public DbSet<OrderCodeCounter> OrderCodeCounters => Set<OrderCodeCounter>();

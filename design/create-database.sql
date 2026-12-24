@@ -74,6 +74,7 @@ CREATE TABLE dbo.[Store]
     [Id] int IDENTITY(1,1) NOT NULL,
     [Name] nvarchar(50) NOT NULL,
     [IsWorking] bit NOT NULL,
+    [DeliveryFee] decimal(18,3) NOT NULL,
     [CoordinatesId] int NOT NULL,
     [StoreTypeId] int NOT NULL,
     CONSTRAINT [PK_Store] PRIMARY KEY ([Id])
@@ -175,6 +176,38 @@ CREATE TABLE dbo.[ProductAndProductOption]
     CONSTRAINT [PK_ProductAndProductOption] PRIMARY KEY ([Id])
 );
 
+CREATE TABLE dbo.[Cart]
+(
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [CustomerId] int NOT NULL,
+    [StoreId] int NULL,
+    [IsDeleted] bit NOT NULL,
+    [DeletedAtUtc] datetime2(0) NULL,
+    CONSTRAINT [PK_Cart] PRIMARY KEY ([Id])
+);
+
+CREATE TABLE dbo.[CartLine]
+(
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [CartId] int NOT NULL,
+    [ProductId] int NOT NULL,
+    [Quantity] int NOT NULL,
+    [Note] nvarchar(200) NULL,
+    [IsDeleted] bit NOT NULL,
+    [DeletedAtUtc] datetime2(0) NULL,
+    CONSTRAINT [PK_CartLine] PRIMARY KEY ([Id])
+);
+
+CREATE TABLE dbo.[CartLineOption]
+(
+    [Id] int IDENTITY(1,1) NOT NULL,
+    [CartLineId] int NOT NULL,
+    [ProductOptionId] int NOT NULL,
+    [IsDeleted] bit NOT NULL,
+    [DeletedAtUtc] datetime2(0) NULL,
+    CONSTRAINT [PK_CartLineOption] PRIMARY KEY ([Id])
+);
+
 CREATE TABLE dbo.[Order]
 (
     [Id] int IDENTITY(1,1) NOT NULL,
@@ -185,7 +218,8 @@ CREATE TABLE dbo.[Order]
     [LocationId] int NULL,
     [OrderPlacedAtUtc] datetime2(0) NULL,
     [OrderStatus] tinyint NOT NULL,
-    [IsCart] bit NOT NULL,
+    [DeliveryFee] decimal(18,3) NOT NULL,
+    [Note] nvarchar(200) NULL,
     CONSTRAINT [PK_Order] PRIMARY KEY ([Id])
 );
 
@@ -243,6 +277,15 @@ ALTER TABLE dbo.[ProductAndProductOption] ADD CONSTRAINT [FK_ProductAndProductOp
 ALTER TABLE dbo.[ProductAndProductOption] ADD CONSTRAINT [FK_ProductAndProductOption_Product] FOREIGN KEY ([ProductId]) REFERENCES dbo.[Product]([Id]);
 ALTER TABLE dbo.[ProductAndProductOption] ADD CONSTRAINT [FK_ProductAndProductOption_OptionGroup] FOREIGN KEY ([OptionGroupId]) REFERENCES dbo.[OptionGroup]([Id]);
 
+ALTER TABLE dbo.[Cart] ADD CONSTRAINT [FK_Cart_User] FOREIGN KEY ([CustomerId]) REFERENCES dbo.[User]([Id]);
+ALTER TABLE dbo.[Cart] ADD CONSTRAINT [FK_Cart_Store] FOREIGN KEY ([StoreId]) REFERENCES dbo.[Store]([Id]);
+
+ALTER TABLE dbo.[CartLine] ADD CONSTRAINT [FK_CartLine_Cart] FOREIGN KEY ([CartId]) REFERENCES dbo.[Cart]([Id]);
+ALTER TABLE dbo.[CartLine] ADD CONSTRAINT [FK_CartLine_Product] FOREIGN KEY ([ProductId]) REFERENCES dbo.[Product]([Id]);
+
+ALTER TABLE dbo.[CartLineOption] ADD CONSTRAINT [FK_CartLineOption_CartLine] FOREIGN KEY ([CartLineId]) REFERENCES dbo.[CartLine]([Id]);
+ALTER TABLE dbo.[CartLineOption] ADD CONSTRAINT [FK_CartLineOption_ProductOption] FOREIGN KEY ([ProductOptionId]) REFERENCES dbo.[ProductOption]([Id]);
+
 ALTER TABLE dbo.[Order] ADD CONSTRAINT [FK_Order_Store] FOREIGN KEY ([StoreId]) REFERENCES dbo.[Store]([Id]);
 ALTER TABLE dbo.[Order] ADD CONSTRAINT [FK_Order_User] FOREIGN KEY ([UserId]) REFERENCES dbo.[User]([Id]);
 ALTER TABLE dbo.[Order] ADD CONSTRAINT [FK_Order_Driver] FOREIGN KEY ([DriverId]) REFERENCES dbo.[Driver]([Id]);
@@ -259,4 +302,5 @@ ALTER TABLE dbo.[OrderStatusHistory] ADD CONSTRAINT [FK_OrderStatusHistory_Order
 -- Unique constraints
 ALTER TABLE dbo.[User] ADD CONSTRAINT [UQ_User_PhoneNumber] UNIQUE ([PhoneNumber]);
 ALTER TABLE dbo.[Driver] ADD CONSTRAINT [UQ_Driver_Phone] UNIQUE ([Phone]);
+ALTER TABLE dbo.[Cart] ADD CONSTRAINT [UQ_Cart_CustomerId] UNIQUE ([CustomerId]);
 GO

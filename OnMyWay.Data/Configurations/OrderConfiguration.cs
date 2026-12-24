@@ -44,10 +44,6 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
             .HasColumnType("tinyint")
             .IsRequired();
 
-        builder.Property(x => x.IsCart)
-            .HasColumnType("bit")
-            .IsRequired();
-
         builder.Property(x => x.OrderCode)
             .HasColumnType("nvarchar(12)")
             .HasMaxLength(12)

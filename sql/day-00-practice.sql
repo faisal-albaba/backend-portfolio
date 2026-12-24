@@ -47,29 +47,36 @@ where x.RowNum = 1;
 
 --SQL 2: 
 
-select 
-    CustomerID, 
-    FirstName, 
-    LastName, 
-    PhoneNumber, 
-    OrderID, 
-    DeliveryTime, 
+-- Full list of Michael Brown's orders (every status, oldest first)
+SELECT
+    c.Id AS CustomerId,
+    c.FirstName,
+    c.LastName,
+    c.PhoneNumber,
+    o.Id AS OrderId,
+    o.OrderTime,
+    DATEDIFF(DAY, LAG(o.OrderTime) OVER (ORDER BY o.OrderTime ASC, o.Id ASC), o.OrderTime) AS DaysSincePreviousOrder
+FROM [Order] o
+INNER JOIN Customer c ON c.Id = o.CustomerId
+WHERE c.FirstName = N'Michael'
+  AND c.LastName = N'Brown'
+ORDER BY o.OrderTime ASC, o.Id ASC;
 
-    DateDiff(day, PreviousOrderDate, DeliveryTime) as DaysBetweenOrders 
-from 
-    (select 
-        c.Id as CustomerID, 
-        c.FirstName, 
-        c.LastName, 
-        c.PhoneNumber, 
-        o.ID as OrderID, 
-        o.DeliveryTime, 
-        lag(o.DeliveryTime) over(partition by CustomerID order by c.ID, o.OrderTime asc) as PreviousOrderDate 
-    from customer c 
-    right join [order] o on c.Id = o.CustomerID 
-    where o.status = 2 and c.Id = 2) as x 
-    order by DeliveryTime asc
-    OFFSET 0 ROWS FETCH NEXT 2 ROWS ONLY;
+-- Page 2 (2 orders per page)
+SELECT
+    c.Id AS CustomerId,
+    c.FirstName,
+    c.LastName,
+    c.PhoneNumber,
+    o.Id AS OrderId,
+    o.OrderTime,
+    DATEDIFF(DAY, LAG(o.OrderTime) OVER (ORDER BY o.OrderTime ASC, o.Id ASC), o.OrderTime) AS DaysSincePreviousOrder
+FROM [Order] o
+INNER JOIN Customer c ON c.Id = o.CustomerId
+WHERE c.FirstName = N'Michael'
+  AND c.LastName = N'Brown'
+ORDER BY o.OrderTime ASC, o.Id ASC
+OFFSET 2 ROWS FETCH NEXT 2 ROWS ONLY;
 
 
 
@@ -98,8 +105,21 @@ select *  from Driver d where not exists (select 1 from [Order] o where o.Driver
 
 --SQL 5: 
 
-
-select x.StoreID, string_agg(x.DriverName, ', ') as DriverIDs from  (select distinct StoreID, DriverID, d.FirstName + ' ' + d.LastName as DriverName from [order] o left join Driver d on d.ID = o.DriverID)as x group by x.StoreID;
+SELECT
+    x.StoreName,
+    STRING_AGG(x.FirstName, N', ') WITHIN GROUP (ORDER BY x.FirstName ASC) AS Drivers
+FROM (
+    SELECT DISTINCT
+        s.Id AS StoreId,
+        s.Name AS StoreName,
+        d.FirstName
+    FROM [Order] o
+    INNER JOIN Store s ON s.Id = o.StoreId
+    INNER JOIN Driver d ON d.Id = o.DriverId
+    WHERE o.DriverId IS NOT NULL
+) AS x
+GROUP BY x.StoreId, x.StoreName
+ORDER BY x.StoreName;
 
 
 
