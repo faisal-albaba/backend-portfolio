@@ -27,6 +27,11 @@ public class OrderProductOptionConfiguration : IEntityTypeConfiguration<OrderPro
             .HasColumnType("int")
             .IsRequired();
 
+        builder.Property(x => x.OptionName)
+            .HasColumnType("nvarchar(50)")
+            .HasMaxLength(50)
+            .IsRequired();
+
         builder.Property(x => x.PriceSnapshot)
             .HasColumnType("decimal(18, 3)")
             .IsRequired();

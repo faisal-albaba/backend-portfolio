@@ -1,4 +1,4 @@
-using OnMyWay.Service;
+using OnMyWay.Service.Dtos;
 
 namespace OnMyWay.Service;
 

@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OnMyWay.Data.Entities;
-using OnMyWay.Data.Interceptors;
-using OnMyWay.Data;
+
 namespace OnMyWay.Data;
 
 public class AppDbContext : DbContext
@@ -11,12 +10,6 @@ public class AppDbContext : DbContext
     {
     }
 
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-    {
-        optionsBuilder.AddInterceptors(new AppSaveChangesInterceptor());
-        base.OnConfiguring(optionsBuilder);
-    }
-
     public DbSet<Coordinates> Coordinates => Set<Coordinates>();
     public DbSet<UserLocation> UserLocations => Set<UserLocation>();
     public DbSet<User> Users => Set<User>();
@@ -24,7 +17,6 @@ public class AppDbContext : DbContext
     public DbSet<Store> Stores => Set<Store>();
     public DbSet<StoreWorkingHours> StoreWorkingHours => Set<StoreWorkingHours>();
     public DbSet<StoreScheduleOverride> StoreScheduleOverrides => Set<StoreScheduleOverride>();
-    public DbSet<StoreDeliveryZone> StoreDeliveryZones => Set<StoreDeliveryZone>();
     public DbSet<Section> Sections => Set<Section>();
     public DbSet<StoreSection> StoreSections => Set<StoreSection>();
     public DbSet<Product> Products => Set<Product>();
@@ -35,6 +27,9 @@ public class AppDbContext : DbContext
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderLine> OrderLines => Set<OrderLine>();
     public DbSet<OrderProductOption> OrderProductOptions => Set<OrderProductOption>();
+    public DbSet<Cart> Carts => Set<Cart>();
+    public DbSet<CartLine> CartLines => Set<CartLine>();
+    public DbSet<CartLineOption> CartLineOptions => Set<CartLineOption>();
     public DbSet<OrderStatusHistory> OrderStatusHistories => Set<OrderStatusHistory>();
     public DbSet<Driver> Drivers => Set<Driver>();
     public DbSet<OrderCodeCounter> OrderCodeCounters => Set<OrderCodeCounter>();

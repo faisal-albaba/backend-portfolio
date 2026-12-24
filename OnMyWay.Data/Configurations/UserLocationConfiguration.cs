@@ -40,11 +40,13 @@ public class UserLocationConfiguration : IEntityTypeConfiguration<UserLocation>
             .IsRequired();
 
         builder.Property(x => x.BuildingNO)
-            .HasColumnType("int")
+            .HasColumnType("nvarchar(10)")
+            .HasMaxLength(10)
             .IsRequired();
 
         builder.Property(x => x.Floor)
-            .HasColumnType("int")
+            .HasColumnType("nvarchar(10)")
+            .HasMaxLength(10)
             .IsRequired();
 
         builder.Property(x => x.CoordinatesID)

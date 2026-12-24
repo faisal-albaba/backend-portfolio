@@ -1,118 +1,66 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using OnMyWay.Data;
-using OnMyWay.Data.Entities;
 using OnMyWay.Service;
+using OnMyWay.Service.Dtos;
 
 namespace OnMyWay.Api.Controllers;
 
 [ApiController]
-[Route("[controller]")]
+[Route("v1/Customers")]
 public class CustomersController : ControllerBase
 {
     private readonly IAddressService _addressService;
     private readonly ICustomerService _customerService;
-    private readonly AppDbContext _context;
 
-    public CustomersController(IAddressService addressService, ICustomerService customerService, AppDbContext context)
+    public CustomersController(IAddressService addressService, ICustomerService customerService)
     {
         _addressService = addressService;
         _customerService = customerService;
-        _context = context;
     }
 
-    [HttpGet("{userId}/addresses")]
-    public Task<List<AddressDto>> GetCustomerAddresses([FromRoute] int userId)
+    [HttpGet("GetAddresses")]
+    public async Task<ActionResult<List<AddressDto>>> GetAddresses(int customerId)
     {
-        return _addressService.GetCustomerAddresses(userId);
+        return Ok(await _addressService.GetCustomerAddresses(customerId));
     }
 
-    [HttpGet("addresses/{id}")]
-    public Task<AddressDto?> GetAddress([FromRoute] int id)
+    [HttpGet("GetAddress")]
+    public async Task<ActionResult<AddressDto>> GetAddress(int addressId)
     {
-        return _addressService.GetAddress(id);
+        return Ok(await _addressService.GetAddress(addressId));
     }
 
-    [HttpPost("{userId}/addresses")]
-    public async Task<int> AddAddress([FromRoute] int userId, SaveAddressDto address)
+    [HttpPost("AddAddress")]
+    public async Task<IActionResult> AddAddress(int customerId, SaveAddressDto address)
     {
-        var coordinates = new Coordinates
-        {
-            Longitude = address.Longitude,
-            Latitude = address.Latitude,
-            IsDeleted = false
-        };
-        _context.Coordinates.Add(coordinates);
-        await _context.SaveChangesAsync();
-
-        var dto = new AddressDto(
-            address.Name,
-            address.City,
-            address.Area,
-            address.Street,
-            int.TryParse(address.BuildingNo, out var bn) ? bn : 0,
-            int.TryParse(address.Floor, out var fl) ? fl : 0,
-            address.Notes,
-            coordinates.Id
-        );
-        return await _addressService.AddAddress(userId, dto);
+        var newAddressId = await _addressService.AddAddress(customerId, address);
+        return CreatedAtAction(nameof(GetAddress), new { addressId = newAddressId }, null);
     }
 
-    [HttpPut("addresses/{id}")]
-    public async Task ChangeAddress([FromRoute] int id, SaveAddressDto address)
+    [HttpPut("ChangeAddress")]
+    public async Task<IActionResult> ChangeAddress(int addressId, SaveAddressDto address)
     {
-        var existing = _context.UserLocations.Find(id);
-        if (existing is null) return;
-
-        var coordinates = await _context.Coordinates.FindAsync(existing.CoordinatesID);
-        if (coordinates is not null)
-        {
-            coordinates.Longitude = address.Longitude;
-            coordinates.Latitude = address.Latitude;
-        }
-        else
-        {
-            coordinates = new Coordinates
-            {
-                Longitude = address.Longitude,
-                Latitude = address.Latitude,
-                IsDeleted = false
-            };
-            _context.Coordinates.Add(coordinates);
-            existing.CoordinatesID = coordinates.Id;
-        }
-
-        var dto = new AddressDto(
-            address.Name,
-            address.City,
-            address.Area,
-            address.Street,
-            int.TryParse(address.BuildingNo, out var bn) ? bn : 0,
-            int.TryParse(address.Floor, out var fl) ? fl : 0,
-            address.Notes,
-            existing.CoordinatesID
-        );
-        await _addressService.ChangeAddress(id, dto);
+        await _addressService.ChangeAddress(addressId, address);
+        return NoContent();
     }
 
-    [HttpDelete("addresses/{id}")]
-    public Task DeleteAddress([FromRoute] int id)
+    [HttpDelete("DeleteAddress")]
+    public async Task<IActionResult> DeleteAddress(int addressId)
     {
-        return _addressService.DeleteAddress(id);
+        await _addressService.DeleteAddress(addressId);
+        return NoContent();
     }
 
     [HttpPost("AddCustomer")]
     public async Task<IActionResult> AddCustomer(SaveCustomerDto dto)
     {
         var customerId = await _customerService.AddCustomer(dto);
-        return Created($"/v1/Customers/GetCustomer?customerId={customerId}", new { CustomerId = customerId });
+        return CreatedAtAction(nameof(GetCustomer), new { customerId }, null);
     }
 
     [HttpGet("GetCustomer")]
-    public async Task<IActionResult> GetCustomer(int customerId)
+    public async Task<ActionResult<CustomerDto>> GetCustomer(int customerId)
     {
-        var customer = await _customerService.GetCustomer(customerId);
-        return Ok(customer);
+        return Ok(await _customerService.GetCustomer(customerId));
     }
 
     [HttpPut("ChangeCustomer")]

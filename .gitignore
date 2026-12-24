@@ -5,3 +5,4 @@ MyOwnSecretFolder/
 appsettings.json
 appsettings.*.json
 !appsettings.Example.json
+Days/

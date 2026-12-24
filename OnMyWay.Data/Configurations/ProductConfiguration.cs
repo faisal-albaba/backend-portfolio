@@ -23,10 +23,6 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
             .HasColumnType("int")
             .IsRequired();
 
-        builder.Property(x => x.StoreID)
-            .HasColumnType("int")
-            .IsRequired();
-
         builder.Property(x => x.Name)
             .HasColumnType("nvarchar(50)")
             .HasMaxLength(50)
@@ -43,11 +39,6 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.HasOne(x => x.StoreSection)
             .WithMany(x => x.Products)
             .HasForeignKey(x => x.StoreSectionID)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        builder.HasOne(x => x.Store)
-            .WithMany(x => x.Products)
-            .HasForeignKey(x => x.StoreID)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

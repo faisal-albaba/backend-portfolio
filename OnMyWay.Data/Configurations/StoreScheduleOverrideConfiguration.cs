@@ -23,8 +23,8 @@ public class StoreScheduleOverrideConfiguration : IEntityTypeConfiguration<Store
             .HasColumnType("int")
             .IsRequired();
 
-        builder.Property(x => x.Date)
-            .HasColumnType("datetime2")
+        builder.Property(x => x.DateUtc)
+            .HasColumnType("datetime2(0)")
             .IsRequired();
 
         builder.Property(x => x.IsClosed)
@@ -32,23 +32,23 @@ public class StoreScheduleOverrideConfiguration : IEntityTypeConfiguration<Store
             .IsRequired();
 
         builder.Property(x => x.OpensAt)
-            .HasColumnType("time")
+            .HasColumnType("time(0)")
             .IsRequired();
 
         builder.Property(x => x.ClosesAt)
-            .HasColumnType("time")
+            .HasColumnType("time(0)")
             .IsRequired();
 
         builder.Property(x => x.Name)
             .HasColumnType("nvarchar(max)")
             .IsRequired();
 
-        builder.Property(x => x.StartRange)
-            .HasColumnType("datetime2")
+        builder.Property(x => x.StartRangeUtc)
+            .HasColumnType("datetime2(0)")
             .IsRequired();
 
-        builder.Property(x => x.EndRange)
-            .HasColumnType("datetime2")
+        builder.Property(x => x.EndRangeUtc)
+            .HasColumnType("datetime2(0)")
             .IsRequired();
 
         builder.HasOne(x => x.Store)

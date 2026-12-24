@@ -29,13 +29,34 @@ public class StoreService : IStoreService
 
     public Task<List<StoreDto>> GetStores()
     {
+        var nowAmman = DateTime.UtcNow + TimeSpan.FromHours(3);
+        var today = (enDayOfWeek)((int)nowAmman.DayOfWeek + 1);
+
         return _context.Stores
-            .Select(s => new StoreDto(s.Id, s.Name, s.StoreType.TypeName, s.IsWorking))
+            .Select(s => new StoreDto
+            {
+                Id = s.Id,
+                Name = s.Name,
+                TypeName = s.StoreType.TypeName,
+                IsWorking = s.IsWorking,
+                OpensAt = s.WorkingHours
+                    .Where(wh => wh.DayOfWeek == today && !wh.IsDeleted)
+                    .Select(wh => (TimeOnly?)wh.OpensAt)
+                    .FirstOrDefault() ?? new TimeOnly(0, 0),
+                ClosesAt = s.WorkingHours
+                    .Where(wh => wh.DayOfWeek == today && !wh.IsDeleted)
+                    .Select(wh => (TimeOnly?)wh.ClosesAt)
+                    .FirstOrDefault() ?? new TimeOnly(0, 0),
+                DeliveryFee = s.DeliveryFee
+            })
             .ToListAsync();
     }
 
     public async Task<PagedResultDto<StoreDto>> SearchStores(string? name, int page, int pageSize)
     {
+        var nowAmman = DateTime.UtcNow + TimeSpan.FromHours(3);
+        var today = (enDayOfWeek)((int)nowAmman.DayOfWeek + 1);
+
         var query = _context.Stores.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(name))
@@ -50,7 +71,22 @@ public class StoreService : IStoreService
             .ThenBy(s => s.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(s => new StoreDto(s.Id, s.Name, s.StoreType.TypeName, s.IsWorking))
+            .Select(s => new StoreDto
+            {
+                Id = s.Id,
+                Name = s.Name,
+                TypeName = s.StoreType.TypeName,
+                IsWorking = s.IsWorking,
+                OpensAt = s.WorkingHours
+                    .Where(wh => wh.DayOfWeek == today && !wh.IsDeleted)
+                    .Select(wh => (TimeOnly?)wh.OpensAt)
+                    .FirstOrDefault() ?? new TimeOnly(0, 0),
+                ClosesAt = s.WorkingHours
+                    .Where(wh => wh.DayOfWeek == today && !wh.IsDeleted)
+                    .Select(wh => (TimeOnly?)wh.ClosesAt)
+                    .FirstOrDefault() ?? new TimeOnly(0, 0),
+                DeliveryFee = s.DeliveryFee
+            })
             .ToListAsync();
 
         return new PagedResultDto<StoreDto>
@@ -67,7 +103,6 @@ public class StoreService : IStoreService
         var store = await _context.Stores
             .Include(s => s.StoreType)
             .Include(s => s.WorkingHours)
-            .Include(s => s.Products)
             .FirstOrDefaultAsync(s => s.Id == storeId && !s.IsDeleted);
 
         if (store is null)
@@ -75,12 +110,14 @@ public class StoreService : IStoreService
             throw new NotFoundException($"Store {storeId} was not found.");
         }
 
-        var today = (enDayOfWeek)((int)DateTime.UtcNow.DayOfWeek + 1);
+        var nowAmman = DateTime.UtcNow + TimeSpan.FromHours(3);
+        var today = (enDayOfWeek)((int)nowAmman.DayOfWeek + 1);
         var workingHours = store.WorkingHours
             .Where(wh => wh.DayOfWeek == today && !wh.IsDeleted)
             .FirstOrDefault();
 
-        var productCount = store.Products.Count(p => !p.IsDeleted);
+        var productCount = await _context.Products
+            .CountAsync(p => p.StoreSection.StoreID == storeId);
 
         return new StoreDetailsDto
         {
@@ -114,13 +151,13 @@ public class StoreService : IStoreService
         // Query 1: today's count & revenue, and last-30-days average (one scan of the 30-day window)
         var window = await _context.Orders
             .Where(o => o.StoreID == storeId)
-            .Where(o => o.OrderPlacedAt >= thirtyDaysStartUtc && o.OrderPlacedAt < todayEndUtc)
+            .Where(o => o.OrderPlacedAtUtc >= thirtyDaysStartUtc && o.OrderPlacedAtUtc < todayEndUtc)
             .Where(o => o.OrderStatus != enOrderStatus.Declined && o.OrderStatus != enOrderStatus.Cancelled)
             .GroupBy(o => 1)
             .Select(g => new
             {
-                TodayOrderCount = g.Count(o => o.OrderPlacedAt >= todayStartUtc),
-                TodayRevenue = g.Sum(o => o.OrderPlacedAt >= todayStartUtc ? o.Total : 0m),
+                TodayOrderCount = g.Count(o => o.OrderPlacedAtUtc >= todayStartUtc),
+                TodayRevenue = g.Sum(o => o.OrderPlacedAtUtc >= todayStartUtc ? o.Total : 0m),
                 AverageOrderValue = g.Average(o => o.Total)
             })
             .FirstOrDefaultAsync();
@@ -132,7 +169,7 @@ public class StoreService : IStoreService
         // Query 2: top 5 products by quantity sold in the last 30 days
         var topProducts = await _context.OrderLines
             .Where(ol => ol.Order.StoreID == storeId)
-            .Where(ol => ol.Order.OrderPlacedAt >= thirtyDaysStartUtc && ol.Order.OrderPlacedAt < todayEndUtc)
+            .Where(ol => ol.Order.OrderPlacedAtUtc >= thirtyDaysStartUtc && ol.Order.OrderPlacedAtUtc < todayEndUtc)
             .Where(ol => ol.Order.OrderStatus != enOrderStatus.Declined && ol.Order.OrderStatus != enOrderStatus.Cancelled)
             .GroupBy(ol => ol.ProductName)
             .Select(g => new TopProductDto
@@ -168,18 +205,60 @@ public class StoreService : IStoreService
         };
     }
 
-    public Task<List<MenuItemDto>> GetMenu(int storeId)
+    public async Task<StoreMenuDto> GetMenu(int storeId)
     {
-        return _context.Products
-            .Where(p => p.StoreID == storeId && !p.IsDeleted)
-            .Select(p => new MenuItemDto(
-                p.Id,
-                p.Name,
-                p.Price,
-                p.StoreSection.Section.Name,
-                p.IsAvailable
-            ))
-            .ToListAsync();
+        var menu = await _context.Stores
+            .Where(s => s.Id == storeId)
+            .Select(s => new StoreMenuDto
+            {
+                StoreId = s.Id,
+                StoreName = s.Name,
+                Sections = s.StoreSections
+                    .OrderBy(ss => ss.DisplayOrder)
+                    .ThenBy(ss => ss.Id)
+                    .Select(ss => new MenuSectionDto
+                    {
+                        Name = ss.Section.Name,
+                        Products = ss.Products
+                            .OrderBy(p => p.Id)
+                            .Select(p => new ProductDto
+                            {
+                                Id = p.Id,
+                                Name = p.Name,
+                                Price = p.Price,
+                                IsSoldOut = !p.IsAvailable || p.StockQuantity == 0,
+                                StockQuantity = p.StockQuantity,
+                                OptionGroups = p.ProductOptionGroups
+                                    .OrderBy(pog => pog.Id)
+                                    .Select(pog => new OptionGroupDto
+                                    {
+                                        Id = pog.OptionGroup.Id,
+                                        Name = pog.OptionGroup.Name,
+                                        MinOptions = pog.MinQty,
+                                        MaxOptions = pog.MaxQty,
+                                        Options = p.ProductOptions
+                                            .Where(ppo => ppo.OptionGroupID == pog.OptionGroupID)
+                                            .OrderBy(ppo => ppo.Id)
+                                            .Select(ppo => new ProductOptionDto
+                                            {
+                                                Id = ppo.ProductOption.Id,
+                                                Name = ppo.ProductOption.Name,
+                                                ExtraPrice = ppo.Price
+                                            })
+                                            .ToList()
+                                    })
+                                    .ToList()
+                            })
+                            .ToList()
+                    })
+                    .ToList()
+            })
+            .FirstOrDefaultAsync();
+
+        if (menu is null)
+            throw new NotFoundException($"Store {storeId} was not found.");
+
+        return menu;
     }
 
     public async Task<StoreRouteDto> GetRoute(int storeId, int addressId)

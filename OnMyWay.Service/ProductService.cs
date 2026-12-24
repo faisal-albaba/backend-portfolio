@@ -29,23 +29,18 @@ public class ProductService : IProductService
         int page,
         int pageSize)
     {
-        var validSortBy = new[] { "name", "price" };
-        if (string.IsNullOrWhiteSpace(sortBy) || !validSortBy.Contains(sortBy.ToLowerInvariant()))
-        {
-            throw new BusinessRuleException($"Invalid sortBy value '{sortBy}'. Allowed values: name, price.");
-        }
-
         var isDescending = descending ?? false;
 
         var query = _context.Products
-            .Include(p => p.Store)
+            .Include(p => p.StoreSection)
+                .ThenInclude(ss => ss.Store)
             .Include(p => p.StoreSection)
                 .ThenInclude(ss => ss.Section)
             .AsQueryable();
 
         if (storeId.HasValue)
         {
-            query = query.Where(p => p.StoreID == storeId.Value);
+            query = query.Where(p => p.StoreSection.StoreID == storeId.Value);
         }
 
         if (!string.IsNullOrWhiteSpace(text))
@@ -70,7 +65,7 @@ public class ProductService : IProductService
 
         var totalCount = await query.CountAsync();
 
-        var ordered = sortBy.ToLowerInvariant() switch
+        var ordered = (sortBy ?? "name").ToLowerInvariant() switch
         {
             "name" => isDescending
                 ? query.OrderByDescending(p => p.Name).ThenByDescending(p => p.Id)
@@ -90,9 +85,9 @@ public class ProductService : IProductService
                 Name = p.Name,
                 Price = p.Price,
                 StockQuantity = p.StockQuantity,
-                IsSoldOut = !p.IsAvailable,
-                StoreId = p.StoreID,
-                StoreName = p.Store.Name,
+                IsSoldOut = !p.IsAvailable || p.StockQuantity == 0,
+                StoreId = p.StoreSection.StoreID,
+                StoreName = p.StoreSection.Store.Name,
                 MenuSectionName = p.StoreSection.Section.Name
             })
             .ToListAsync();

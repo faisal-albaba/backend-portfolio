@@ -25,7 +25,7 @@ public class DriverConfiguration : IEntityTypeConfiguration<Driver>
             .IsRequired();
 
         builder.Property(x => x.Phone)
-            .HasColumnType("nvarchar(20)")
+            .HasColumnType("varchar(20)")
             .HasMaxLength(20)
             .IsRequired();
     }

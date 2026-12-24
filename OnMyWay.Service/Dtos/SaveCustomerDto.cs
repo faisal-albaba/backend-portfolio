@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using OnMyWay.Data.Enums;
 
-namespace OnMyWay.Service;
+namespace OnMyWay.Service.Dtos;
 
 public class SaveCustomerDto
 {

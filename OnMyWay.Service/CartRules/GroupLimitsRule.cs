@@ -13,22 +13,22 @@ public class GroupLimitsRule : ICartLineRule
             var chosenInGroup = newLine.ChosenOptionIds
                 .Count(id => group.Options.Any(o => o.Id == id));
 
-            if (group.MinQty == group.MaxQty)
+            if (group.MinOptions == group.MaxOptions)
             {
-                if (chosenInGroup != group.MinQty)
+                if (chosenInGroup != group.MinOptions)
                 {
-                    throw new BusinessRuleException($"Choose exactly {group.MinQty} of {group.Name}.");
+                    throw new BusinessRuleException($"Choose exactly {group.MinOptions} of {group.Name}.");
                 }
             }
             else
             {
-                if (chosenInGroup > group.MaxQty)
+                if (chosenInGroup > group.MaxOptions)
                 {
-                    throw new BusinessRuleException($"Choose up to {group.MaxQty} of {group.Name}.");
+                    throw new BusinessRuleException($"Choose up to {group.MaxOptions} of {group.Name}.");
                 }
-                if (chosenInGroup < group.MinQty)
+                if (chosenInGroup < group.MinOptions)
                 {
-                    throw new BusinessRuleException($"Choose from {group.MinQty} to {group.MaxQty} of {group.Name}.");
+                    throw new BusinessRuleException($"Choose from {group.MinOptions} to {group.MaxOptions} of {group.Name}.");
                 }
             }
         }

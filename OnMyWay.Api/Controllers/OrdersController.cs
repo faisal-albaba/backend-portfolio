@@ -20,18 +20,18 @@ public class OrdersController : ControllerBase
     public async Task<IActionResult> PlaceOrder(int customerId, PlaceOrderDto dto)
     {
         var placedOrder = await _orderService.PlaceOrder(customerId, dto);
-        return Created($"/v1/Orders/GetOrderDetails?orderId={placedOrder.OrderId}", placedOrder);
+        return CreatedAtAction(nameof(GetOrderDetails), new { orderId = placedOrder.OrderId }, placedOrder);
     }
 
     [HttpGet("GetOrderDetails")]
-    public async Task<IActionResult> GetOrderDetails(int orderId)
+    public async Task<ActionResult<OrderDetailsDto>> GetOrderDetails(int orderId)
     {
         var orderDetails = await _orderService.GetOrderDetails(orderId);
         return Ok(orderDetails);
     }
 
     [HttpGet("GetOrders")]
-    public async Task<IActionResult> GetOrders(int customerId, [FromQuery] [Range(1, 100000)] int page = 1, [FromQuery] [AllowedValues(10, 20, 50)] int? pageSize = null)
+    public async Task<ActionResult<PagedResultDto<OrderSummaryDto>>> GetOrders(int customerId, [FromQuery] [Range(1, 100000)] int page = 1, [FromQuery] [AllowedValues(10, 20, 50)] int? pageSize = null)
     {
         var resolvedPageSize = pageSize ?? 20;
         var result = await _orderService.GetOrders(customerId, page, resolvedPageSize);

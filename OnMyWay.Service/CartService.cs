@@ -5,10 +5,9 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using OnMyWay.Data;
 using OnMyWay.Data.Entities;
-using OnMyWay.Data.Enums;
+using OnMyWay.Service.CartRules;
 using OnMyWay.Service.Dtos;
 using OnMyWay.Service.Exceptions;
-using OnMyWay.Service.CartRules;
 
 namespace OnMyWay.Service;
 
@@ -23,272 +22,203 @@ public class CartService : ICartService
         _rules = rules;
     }
 
-    public async Task<CartDto?> GetCart(int customerId)
+    public async Task<CartDto> GetCart(int customerId)
     {
-        var cart = await _context.Orders
-            .Include(o => o.OrderLines)
-                .ThenInclude(ol => ol.OrderProductOptions)
-                    .ThenInclude(opo => opo.ProductOption)
-            .Include(o => o.OrderLines)
-                .ThenInclude(ol => ol.Product)
-                    .ThenInclude(p => p.StoreSection)
-                        .ThenInclude(ss => ss.Store)
-            .Include(o => o.OrderLines)
-                .ThenInclude(ol => ol.Product)
+        var customerExists = await _context.Users
+            .IgnoreQueryFilters()
+            .AnyAsync(u => u.Id == customerId);
+        if (!customerExists)
+            throw new NotFoundException($"Customer {customerId} was not found.");
+
+        var cart = await _context.Carts
+            .Include(c => c.Store)
+            .Include(c => c.Lines)
+                .ThenInclude(cl => cl.Options)
+                    .ThenInclude(clo => clo.ProductOption)
+            .Include(c => c.Lines)
+                .ThenInclude(cl => cl.Product)
                     .ThenInclude(p => p.ProductOptions)
                         .ThenInclude(ppo => ppo.ProductOption)
-            .FirstOrDefaultAsync(o => o.UserID == customerId && o.IsCart && !o.IsDeleted);
+            .FirstOrDefaultAsync(c => c.CustomerId == customerId);
 
-        if (cart is null)
+        if (cart is null || !cart.Lines.Any())
         {
-            return null;
+            return new CartDto
+            {
+                CustomerId = customerId,
+                StoreId = null,
+                StoreName = null,
+                Lines = new List<CartLineDto>(),
+                DeliveryFee = 0
+            };
         }
 
-        var store = cart.OrderLines
-            .Select(ol => ol.Product.StoreSection.Store)
-            .FirstOrDefault();
-
-        var lines = cart.OrderLines.Where(ol => !ol.IsDeleted).Select(ol =>
+        var lines = cart.Lines.Select(cl =>
         {
-            var product = ol.Product;
-            var optionPrices = ol.OrderProductOptions
-                .Where(opo => !opo.IsDeleted)
-                .Select(opo => opo.ProductOption)
+            var product = cl.Product;
+            var chosenOptions = cl.Options
+                .Select(clo => clo.ProductOption)
                 .ToList();
 
-            var options = optionPrices.Select(opo =>
-            {
-                var ppo = product.ProductOptions
-                    .FirstOrDefault(x => x.ProductOptionID == opo.Id);
-                return new { Option = opo, ExtraPrice = ppo?.Price ?? 0m };
-            }).ToList();
-
-            var unitPrice = product.Price + options.Sum(o => o.ExtraPrice);
+            var extraTotal = chosenOptions.Sum(opt =>
+                product.ProductOptions.FirstOrDefault(x => x.ProductOptionID == opt.Id)?.Price ?? 0m);
 
             return new CartLineDto
             {
-                CartLineId = ol.Id,
+                CartLineId = cl.Id,
                 ProductId = product.Id,
                 ProductName = product.Name,
-                Options = optionPrices.Select(opo => opo.Name).ToList(),
-                Note = ol.Notes,
-                Quantity = ol.Quantity,
-                UnitPrice = unitPrice
+                Options = chosenOptions.Select(opt => opt.Name).ToList(),
+                Note = cl.Note,
+                Quantity = cl.Quantity,
+                UnitPrice = product.Price + extraTotal
             };
         }).ToList();
 
         return new CartDto
         {
             CustomerId = customerId,
-            StoreId = cart.StoreID,
-            StoreName = store?.Name,
+            StoreId = cart.Store?.Id,
+            StoreName = cart.Store?.Name,
             Lines = lines,
-            DeliveryFee = store?.DeliveryFee ?? 0m
+            DeliveryFee = cart.Store?.DeliveryFee ?? 0m
         };
     }
 
     public async Task AddLine(int customerId, AddCartLineDto dto)
     {
+        var customerExists = await _context.Users.AnyAsync(u => u.Id == customerId);
+        if (!customerExists)
+        {
+            throw new NotFoundException($"Customer {customerId} was not found.");
+        }
+
         var product = await _context.Products
             .Include(p => p.StoreSection)
                 .ThenInclude(ss => ss.Store)
             .Include(p => p.ProductOptions)
                 .ThenInclude(ppo => ppo.ProductOption)
-            .FirstOrDefaultAsync(p => p.Id == dto.ProductId && !p.IsDeleted);
+            .Include(p => p.ProductOptionGroups)
+                .ThenInclude(pog => pog.OptionGroup)
+            .FirstOrDefaultAsync(p => p.Id == dto.ProductId);
 
         if (product is null)
         {
             throw new NotFoundException($"Product {dto.ProductId} was not found.");
         }
 
-        if (!product.IsAvailable)
-        {
-            throw new BusinessRuleException($"{product.Name} is sold out.");
-        }
-
-        // Validate option IDs belong to this product
-        var validOptionIds = product.ProductOptions
-            .Select(ppo => ppo.ProductOptionID)
-            .ToHashSet();
-
-        foreach (var optionId in dto.OptionIds)
-        {
-            if (!validOptionIds.Contains(optionId))
-            {
-                throw new BusinessRuleException($"Option {optionId} is not an option of {product.Name}.");
-            }
-        }
-
-        // Build NewCartLineDto for rules
-        var productOptionsDto = product.ProductOptions
-            .Select(ppo => new ProductOptionDto
-            {
-                Id = ppo.ProductOption.Id,
-                Name = ppo.ProductOption.Name,
-                Price = ppo.Price
-            })
-            .ToList();
-
         var newLine = new NewCartLineDto
         {
             ProductId = product.Id,
             ProductName = product.Name,
-            IsSoldOut = !product.IsAvailable,
+            IsSoldOut = !product.IsAvailable || product.StockQuantity == 0,
             StoreId = product.StoreSection.Store.Id,
             StoreName = product.StoreSection.Store.Name,
             StoreIsPaused = !product.StoreSection.Store.IsWorking,
-            OptionGroups = new List<OptionGroupDto>
+            OptionGroups = product.ProductOptionGroups.Select(pog => new OptionGroupDto
             {
-                new OptionGroupDto
-                {
-                    Id = 0,
-                    Name = "All Options",
-                    MinQty = 0,
-                    MaxQty = int.MaxValue,
-                    Options = productOptionsDto
-                }
-            },
+                Id = pog.OptionGroup.Id,
+                Name = pog.OptionGroup.Name,
+                MinOptions = pog.MinQty,
+                MaxOptions = pog.MaxQty,
+                Options = product.ProductOptions
+                    .Where(ppo => ppo.OptionGroupID == pog.OptionGroup.Id)
+                    .Select(ppo => new ProductOptionDto
+                    {
+                        Id = ppo.ProductOption.Id,
+                        Name = ppo.ProductOption.Name,
+                        ExtraPrice = ppo.Price
+                    }).ToList()
+            }).ToList(),
             ChosenOptionIds = dto.OptionIds,
             Quantity = dto.Quantity,
             StockQuantity = product.StockQuantity,
-            CartStoreId = null // will be set below if cart already exists
+            CartStoreId = null
         };
 
-        // Find or create cart
-        var cart = await _context.Orders
-            .FirstOrDefaultAsync(o => o.UserID == customerId && o.IsCart && !o.IsDeleted);
+        var cart = await _context.Carts
+            .FirstOrDefaultAsync(c => c.CustomerId == customerId);
 
-        bool cartExisted = cart is not null;
-
-        if (cart is null)
+        if (cart is not null)
         {
-            cart = new Order
+            var cartHasLines = await _context.CartLines.AnyAsync(cl => cl.CartId == cart.Id);
+            if (cartHasLines)
             {
-                UserID = customerId,
-                StoreID = product.StoreSection.Store.Id,
-                IsCart = true,
-                IsDeleted = false,
-                PaymentMethod = enPaymentMethod.Cash,
-                OrderStatus = enOrderStatus.Pending,
-                OrderPlacedAt = null,
-                DriverID = null,
-                LocationID = null
-            };
-            _context.Orders.Add(cart);
-            await _context.SaveChangesAsync(); // get cart ID
+                newLine.CartStoreId = cart.StoreId;
+            }
         }
 
-        // CartStoreId only when cart already has lines
-        newLine.CartStoreId = cartExisted ? cart.StoreID : null;
-
-        // Check one store rule: cart holds products from one store only
-        if (cart.StoreID != product.StoreSection.Store.Id)
-        {
-            throw new ConflictException($"Your cart holds products of another store. Empty your cart to order from {product.StoreSection.Store.Name}.");
-        }
-
-        // Run all rules
+        // Run all rules before saving anything
         foreach (var rule in _rules)
         {
             rule.Check(newLine);
         }
 
-        // Reload cart with lines and options to check for duplicates
-        cart = await _context.Orders
-            .Include(o => o.OrderLines)
-                .ThenInclude(ol => ol.OrderProductOptions)
-            .FirstOrDefaultAsync(o => o.Id == cart.Id);
-
-        // Add order line — merge identical lines (same product + same options)
-        var existingLine = cart.OrderLines
-            .Where(ol => !ol.IsDeleted && ol.ProductID == product.Id)
-            .FirstOrDefault(ol =>
-            {
-                var existingOptionIds = ol.OrderProductOptions
-                    .Where(opo => !opo.IsDeleted)
-                    .Select(opo => opo.ProductOptionID)
-                    .OrderBy(x => x)
-                    .ToList();
-
-                var newOptionIds = dto.OptionIds
-                    .OrderBy(x => x)
-                    .ToList();
-
-                return existingOptionIds.SequenceEqual(newOptionIds);
-            });
-
-        if (existingLine is not null)
+        if (cart is null)
         {
-            existingLine.Quantity += dto.Quantity;
-            await _context.SaveChangesAsync();
-            return;
+            cart = new Cart
+            {
+                CustomerId = customerId
+            };
+            _context.Carts.Add(cart);
         }
 
-        var orderLine = new OrderLine
-        {
-            ProductID = product.Id,
-            OrderID = cart.Id,
-            Quantity = dto.Quantity,
-            PriceSnapshot = product.Price,
-            Notes = dto.Note,
-            IsDeleted = false
-        };
-        _context.OrderLines.Add(orderLine);
-        await _context.SaveChangesAsync(); // get order line ID
+        cart.StoreId = newLine.StoreId;
 
-        // Add order product options
+        var cartLine = new CartLine
+        {
+            Cart = cart,
+            ProductId = product.Id,
+            Quantity = dto.Quantity,
+            Note = dto.Note
+        };
+
         foreach (var optionId in dto.OptionIds)
         {
-            var ppo = product.ProductOptions
-                .FirstOrDefault(x => x.ProductOptionID == optionId);
-            var orderProductOption = new OrderProductOption
+            cartLine.Options.Add(new CartLineOption
             {
-                OrderLineID = orderLine.Id,
-                ProductOptionID = optionId,
-                PriceSnapshot = ppo?.Price ?? 0m,
-                IsDeleted = false
-            };
-            _context.OrderProductOptions.Add(orderProductOption);
+                ProductOptionId = optionId
+            });
         }
 
+        _context.CartLines.Add(cartLine);
         await _context.SaveChangesAsync();
     }
 
     public async Task ChangeQuantity(int cartLineId, ChangeCartLineDto dto)
     {
-        var orderLine = await _context.OrderLines
-            .Include(ol => ol.Order)
-            .FirstOrDefaultAsync(ol => ol.Id == cartLineId && ol.Order.IsCart && !ol.IsDeleted);
+        var cartLine = await _context.CartLines
+            .FirstOrDefaultAsync(cl => cl.Id == cartLineId);
 
-        if (orderLine is null)
+        if (cartLine is null)
         {
-            throw new NotFoundException($"Order line {cartLineId} was not found.");
+            throw new NotFoundException($"Cart line {cartLineId} was not found.");
         }
 
-        orderLine.Quantity = dto.Quantity;
+        cartLine.Quantity = dto.Quantity;
         await _context.SaveChangesAsync();
     }
 
     public async Task RemoveLine(int cartLineId)
     {
-        var orderLine = await _context.OrderLines
-            .Include(ol => ol.Order)
-            .Include(ol => ol.OrderProductOptions)
-            .FirstOrDefaultAsync(ol => ol.Id == cartLineId && ol.Order.IsCart && !ol.IsDeleted);
+        var cartLine = await _context.CartLines
+            .Include(cl => cl.Cart)
+            .Include(cl => cl.Options)
+            .FirstOrDefaultAsync(cl => cl.Id == cartLineId);
 
-        if (orderLine is null)
+        if (cartLine is null)
         {
-            throw new NotFoundException($"Order line {cartLineId} was not found.");
+            throw new NotFoundException($"Cart line {cartLineId} was not found.");
         }
 
-        orderLine.IsDeleted = true;
-        orderLine.DeletedAtUtc = DateTime.UtcNow;
+        _context.CartLineOptions.RemoveRange(cartLine.Options);
+        _context.CartLines.Remove(cartLine);
 
-        // Soft-delete order product options too
-        foreach (var opo in orderLine.OrderProductOptions.Where(opo => !opo.IsDeleted))
+        var hasOtherLines = await _context.CartLines
+            .AnyAsync(cl => cl.CartId == cartLine.CartId && cl.Id != cartLineId);
+        if (!hasOtherLines)
         {
-            opo.IsDeleted = true;
-            opo.DeletedAtUtc = DateTime.UtcNow;
+            cartLine.Cart.StoreId = null;
         }
 
         await _context.SaveChangesAsync();
@@ -296,30 +226,22 @@ public class CartService : ICartService
 
     public async Task EmptyCart(int customerId)
     {
-        var cart = await _context.Orders
-            .FirstOrDefaultAsync(o => o.UserID == customerId && o.IsCart && !o.IsDeleted);
+        var cart = await _context.Carts
+            .Include(c => c.Lines)
+                .ThenInclude(cl => cl.Options)
+            .FirstOrDefaultAsync(c => c.CustomerId == customerId);
 
-        if (cart is null)
+        if (cart is null || !cart.Lines.Any())
         {
             throw new NotFoundException($"Cart for customer {customerId} was not found.");
         }
 
-        var lines = await _context.OrderLines
-            .Include(ol => ol.OrderProductOptions)
-            .Where(ol => ol.OrderID == cart.Id && !ol.IsDeleted)
-            .ToListAsync();
-
-        foreach (var line in lines)
+        foreach (var line in cart.Lines)
         {
-            line.IsDeleted = true;
-            line.DeletedAtUtc = DateTime.UtcNow;
-
-            foreach (var opo in line.OrderProductOptions.Where(opo => !opo.IsDeleted))
-            {
-                opo.IsDeleted = true;
-                opo.DeletedAtUtc = DateTime.UtcNow;
-            }
+            _context.CartLineOptions.RemoveRange(line.Options);
         }
+        _context.CartLines.RemoveRange(cart.Lines);
+        cart.StoreId = null;
 
         await _context.SaveChangesAsync();
     }

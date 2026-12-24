@@ -16,7 +16,7 @@ public class RouteClient : IRouteClient
 
         httpClient.BaseAddress = new Uri(options.BaseAddress);
         httpClient.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
-        httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("YourApp/1.0 (a learning project)");
+        httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("OnMyWay/1.0 (a learning project)");
 
         _httpClient = httpClient;
     }

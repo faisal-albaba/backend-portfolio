@@ -2,7 +2,11 @@
 
 **SQL 4:** Using `NOT IN` returned **2 rows** (Jeremy Renner and Clark Gregg), the same as `NOT EXISTS`, because filtering `WHERE DriverID IS NOT NULL` in the subquery removed `NULL` values and prevented three-valued `UNKNOWN` results from hiding matches.
 
-**SQL 3:** Counting "yesterday" as the day before `@NowUtc` (`2026-04-29`, from `>= '2026-04-29 00:00:00'` to `< '2026-04-30 00:00:00'`) returns **15 orders** (confirm with `SELECT COUNT(*) FROM [Order] WHERE OrderTime >= '2026-04-29' AND OrderTime < '2026-04-30'`), which is wrong because `@NowUtc` (`2026-04-30 22:00:00` UTC) is `2026-05-01 01:00:00` in Amman (UTC+3), so yesterday by the Amman calendar is `2026-04-30` (11 orders).
+**SQL 3:** Counting "yesterday" as the day before `@NowUtc` (`2026-04-29`, from `>= '2026-04-29 00:00:00'` to `< '2026-04-30 00:00:00'`) returns **0 orders** on our practice data (`SELECT COUNT(*) FROM [Order] WHERE OrderTime >= '2026-04-29' AND OrderTime < '2026-04-30'`), which is wrong because `@NowUtc` (`2026-04-30 22:00:00` UTC) is `2026-05-01 01:00:00` in Amman (UTC+3), so yesterday by the Amman calendar is `2026-04-30` (**15 orders**).
+
+## Part 3
+
+Every foreign-key relationship ends with `DeleteBehavior.Restrict` so deleting a parent row that still has child rows is refused (preserving order/catalog history) and SQL Server does not reject migrations with multiple-cascade-path errors (`1785`) when two paths reach the same table (such as `User` → `Order` directly and through `UserLocation`).
 
 ## Part 4
 
@@ -14,7 +18,7 @@
 
 ## Part 6
 
-**Route style:** I chose the REST style, with IDs in the path like `/Customers/{userId}/addresses` and `/Customers/addresses/{id}`, using `[FromRoute]`. The HTTP verb says what to do (GET reads, POST adds, PUT changes, DELETE removes), and the path names the thing being acted on. Most public APIs use this style, and it maps naturally to resources like stores, menus, and addresses.
+**Route style:** I chose the action style, `/v1/{Controller}/{Action}?{id}=` (for example `/v1/Customers/GetAddresses?customerId=` and `/v1/Customers/GetAddress?addressId=`), with fixed controller routes like `[Route("v1/Customers")]` and ids passed as query parameters. Every endpoint follows one predictable naming pattern (`Verb` + resource, matching the action method name), so once a client knows one route it can guess all the others.
 
 **Context must be scoped:** `AppDbContext` tracks database changes for one request; if it were a singleton, every request would share the same context, and data from one customer could leak into another's.
 

@@ -9,12 +9,12 @@ public class Order : BaseEntity
     public int UserID { get; set; }
     public int? DriverID { get; set; }
     public int? LocationID { get; set; }
-    public DateTime? OrderPlacedAt { get; set; }
+    public DateTime? OrderPlacedAtUtc { get; set; }
     public enOrderStatus OrderStatus { get; set; }
-    public bool IsCart { get; set; }
     public string OrderCode { get; set; } = string.Empty;
     public string? Note { get; set; }
     public decimal ItemsTotal { get; set; }
+    public decimal DeliveryFee { get; set; }
     public decimal Total { get; set; }
 
     public Store Store { get; set; } = null!;

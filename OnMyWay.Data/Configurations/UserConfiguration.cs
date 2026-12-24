@@ -20,7 +20,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.PhoneNumber)
-            .HasColumnType("nvarchar(20)")
+            .HasColumnType("varchar(20)")
             .HasMaxLength(20)
             .IsRequired();
 
@@ -35,7 +35,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .IsRequired();
 
         builder.Property(x => x.Gender)
-            .HasColumnName("gender")
             .HasColumnType("tinyint")
             .IsRequired();
 

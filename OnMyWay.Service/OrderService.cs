@@ -35,28 +35,31 @@ public class OrderService : IOrderService
             throw new NotFoundException($"Address {dto.DeliveryAddressId} was not found.");
 
         // 3. Cart exists with at least one line
-        var cart = await _context.Orders
-            .Include(o => o.OrderLines)
-                .ThenInclude(ol => ol.Product)
-            .Include(o => o.OrderLines)
-                .ThenInclude(ol => ol.OrderProductOptions)
-            .FirstOrDefaultAsync(o => o.UserID == customerId && o.IsCart && !o.IsDeleted);
+        var cart = await _context.Carts
+            .IgnoreQueryFilters()
+            .Include(c => c.Lines)
+                .ThenInclude(cl => cl.Product)
+            .Include(c => c.Lines)
+                .ThenInclude(cl => cl.Options)
+            .FirstOrDefaultAsync(c => c.CustomerId == customerId && !c.IsDeleted);
 
-        if (cart is null || !cart.OrderLines.Any(ol => !ol.IsDeleted))
+        if (cart is null || !cart.Lines.Any(cl => !cl.IsDeleted) || !cart.StoreId.HasValue)
             throw new BusinessRuleException("Your cart is empty.");
 
         // 4. Store not paused
         var store = await _context.Stores
-            .FirstOrDefaultAsync(s => s.Id == cart.StoreID && !s.IsDeleted);
-        if (store is null || !store.IsWorking)
+            .FirstOrDefaultAsync(s => s.Id == cart.StoreId.Value && !s.IsDeleted);
+        if (store is null)
+            throw new NotFoundException($"Store {cart.StoreId} was not found.");
+        if (!store.IsWorking)
             throw new BusinessRuleException($"Store {store.Name} has paused its orders.");
 
         // 5. Validate products (use IgnoreQueryFilters to see deleted products)
-        var cartLines = cart.OrderLines.Where(ol => !ol.IsDeleted).ToList();
+        var cartLines = cart.Lines.Where(cl => !cl.IsDeleted).ToList();
 
         var productQuantities = cartLines
-            .GroupBy(ol => ol.ProductID)
-            .ToDictionary(g => g.Key, g => g.Sum(ol => ol.Quantity));
+            .GroupBy(cl => cl.ProductId)
+            .ToDictionary(g => g.Key, g => g.Sum(cl => cl.Quantity));
 
         var products = new Dictionary<int, Product>();
         foreach (var pq in productQuantities)
@@ -65,13 +68,14 @@ public class OrderService : IOrderService
                 .IgnoreQueryFilters()
                 .FirstOrDefaultAsync(p => p.Id == pq.Key);
 
-            if (product is null)
+            if (product is null || product.IsDeleted)
             {
-                var line = cartLines.First(ol => ol.ProductID == pq.Key);
-                throw new BusinessRuleException($"Product {line.Product.Name} is deleted.");
+                throw new BusinessRuleException(product is null
+                    ? $"Product {pq.Key} is deleted."
+                    : $"Product {product.Name} is deleted.");
             }
 
-            if (!product.IsAvailable)
+            if (!product.IsAvailable || product.StockQuantity == 0)
             {
                 throw new BusinessRuleException($"Product {product.Name} is sold out.");
             }
@@ -84,30 +88,36 @@ public class OrderService : IOrderService
             products[pq.Key] = product;
         }
 
-        // 6. Compute totals — read current prices from the database,
-        // not the snapshot stored when the line was added to the cart.
-        var productIds = cartLines.Select(ol => ol.ProductID).Distinct().ToList();
+        // 6. Compute totals — read current prices from the database.
+        var productIds = cartLines.Select(cl => cl.ProductId).Distinct().ToList();
 
         var optionPriceKeys = cartLines
-            .SelectMany(ol => ol.OrderProductOptions.Where(opo => !opo.IsDeleted),
-                (ol, opo) => (ProductID: ol.ProductID, ProductOptionID: opo.ProductOptionID))
+            .SelectMany(cl => cl.Options.Where(o => !o.IsDeleted),
+                (cl, o) => (ProductID: cl.ProductId, ProductOptionID: o.ProductOptionId))
             .Distinct()
             .ToList();
 
-        var allOptionPrices = _context.ProductAndProductOptions
+        var allOptionSnapshots = (await _context.ProductAndProductOptions
             .IgnoreQueryFilters()
             .Where(ppo => productIds.Contains(ppo.ProductID))
-            .ToList()
+            .Select(ppo => new
+            {
+                ppo.ProductID,
+                ppo.ProductOptionID,
+                ppo.Price,
+                OptionName = ppo.ProductOption.Name
+            })
+            .ToListAsync())
             .Where(ppo => optionPriceKeys.Any(k => k.ProductID == ppo.ProductID && k.ProductOptionID == ppo.ProductOptionID))
-            .ToDictionary(ppo => (ppo.ProductID, ppo.ProductOptionID), ppo => ppo.Price);
+            .ToDictionary(ppo => (ppo.ProductID, ppo.ProductOptionID));
 
-        var itemsTotal = cartLines.Sum(ol =>
+        var itemsTotal = cartLines.Sum(cl =>
         {
-            var productPrice = products[ol.ProductID].Price;
-            var optionsTotal = ol.OrderProductOptions
-                .Where(opo => !opo.IsDeleted)
-                .Sum(opo => allOptionPrices.TryGetValue((ol.ProductID, opo.ProductOptionID), out var price) ? price : 0m);
-            return (productPrice + optionsTotal) * ol.Quantity;
+            var productPrice = products[cl.ProductId].Price;
+            var optionsTotal = cl.Options
+                .Where(o => !o.IsDeleted)
+                .Sum(o => allOptionSnapshots.TryGetValue((cl.ProductId, o.ProductOptionId), out var opt) ? opt.Price : 0m);
+            return (productPrice + optionsTotal) * cl.Quantity;
         });
 
         var deliveryFee = store.DeliveryFee;
@@ -143,16 +153,15 @@ public class OrderService : IOrderService
                 order = new Order
                 {
                     UserID = customerId,
-                    StoreID = cart.StoreID,
+                    StoreID = store.Id,
                     LocationID = dto.DeliveryAddressId,
                     DriverID = null,
-                    OrderPlacedAt = placedAtUtc,
+                    OrderPlacedAtUtc = placedAtUtc,
                     OrderStatus = enOrderStatus.Pending,
                     PaymentMethod = dto.PaymentMethod,
-                    IsCart = false,
-                    IsDeleted = false,
                     OrderCode = orderCode,
                     ItemsTotal = itemsTotal,
+                    DeliveryFee = deliveryFee,
                     Total = total,
                     Note = dto.Note
                 };
@@ -165,41 +174,37 @@ public class OrderService : IOrderService
                     var orderLine = new OrderLine
                     {
                         OrderID = order.Id,
-                        ProductID = line.ProductID,
-                        ProductName = products[line.ProductID].Name,
+                        ProductID = line.ProductId,
+                        ProductName = products[line.ProductId].Name,
                         Quantity = line.Quantity,
-                        PriceSnapshot = products[line.ProductID].Price,
-                        Notes = line.Notes,
-                        IsDeleted = false
+                        PriceSnapshot = products[line.ProductId].Price,
+                        Notes = line.Note
                     };
                     _context.OrderLines.Add(orderLine);
 
-                    foreach (var opo in line.OrderProductOptions.Where(opo => !opo.IsDeleted))
+                    foreach (var clo in line.Options.Where(o => !o.IsDeleted))
                     {
+                        allOptionSnapshots.TryGetValue((line.ProductId, clo.ProductOptionId), out var optSnapshot);
                         _context.OrderProductOptions.Add(new OrderProductOption
                         {
                             OrderLine = orderLine,
-                            ProductOptionID = opo.ProductOptionID,
-                            PriceSnapshot = allOptionPrices.TryGetValue((line.ProductID, opo.ProductOptionID), out var price) ? price : 0m,
-                            IsDeleted = false
+                            ProductOptionID = clo.ProductOptionId,
+                            OptionName = optSnapshot?.OptionName ?? string.Empty,
+                            PriceSnapshot = optSnapshot?.Price ?? 0m
                         });
                     }
 
-                    var product = products[line.ProductID];
+                    var product = products[line.ProductId];
                     product.StockQuantity -= line.Quantity;
                 }
 
-                // 10. Empty cart (soft-delete lines and options, keep cart row)
+                // 10. Empty cart (soft-delete lines and options, keep cart row with StoreId null)
                 foreach (var line in cartLines)
                 {
-                    line.IsDeleted = true;
-                    line.DeletedAtUtc = DateTime.UtcNow;
-                    foreach (var opo in line.OrderProductOptions.Where(opo => !opo.IsDeleted))
-                    {
-                        opo.IsDeleted = true;
-                        opo.DeletedAtUtc = DateTime.UtcNow;
-                    }
+                    _context.CartLineOptions.RemoveRange(line.Options.Where(o => !o.IsDeleted));
                 }
+                _context.CartLines.RemoveRange(cartLines);
+                cart.StoreId = null;
 
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
@@ -231,15 +236,16 @@ public class OrderService : IOrderService
                 .ThenInclude(ol => ol.Product)
             .Include(o => o.Store)
             .Include(o => o.Location)
+                .ThenInclude(l => l!.Coordinates)
             .Include(o => o.Driver)
             .Include(o => o.StatusHistory)
-            .FirstOrDefaultAsync(o => o.Id == orderId && !o.IsCart);
+            .FirstOrDefaultAsync(o => o.Id == orderId);
 
         if (order is null)
             throw new NotFoundException($"Order {orderId} was not found.");
 
         var deliveryAddress = order.Location is not null
-            ? new OnMyWay.Service.Dtos.AddressDto
+            ? new AddressDto
             {
                 Id = order.Location.Id,
                 LocationName = order.Location.LocationName,
@@ -248,7 +254,10 @@ public class OrderService : IOrderService
                 Street = order.Location.Street,
                 BuildingNO = order.Location.BuildingNO,
                 Floor = order.Location.Floor,
-                Notes = order.Location.Notes
+                Notes = order.Location.Notes,
+                CoordinatesID = order.Location.CoordinatesID,
+                Latitude = order.Location.Coordinates.Latitude,
+                Longitude = order.Location.Coordinates.Longitude
             }
             : null;
 
@@ -267,7 +276,7 @@ public class OrderService : IOrderService
                     .Where(opo => !opo.IsDeleted)
                     .Select(opo => new OrderLineOptionDto
                     {
-                        OptionName = opo.ProductOption?.Name ?? string.Empty,
+                        OptionName = opo.OptionName,
                         ExtraPrice = opo.PriceSnapshot
                     })
                     .ToList()
@@ -276,6 +285,7 @@ public class OrderService : IOrderService
 
         var statusHistory = order.StatusHistory
             .OrderBy(h => h.ChangedAtUtc)
+            .ThenBy(h => h.Id)
             .Select(h => new OrderStatusChangeDto
             {
                 OldStatus = h.OldStatus.ToString(),
@@ -289,11 +299,11 @@ public class OrderService : IOrderService
         {
             OrderId = order.Id,
             OrderCode = order.OrderCode,
-            PlacedAtUtc = order.OrderPlacedAt ?? DateTime.MinValue,
+            PlacedAtUtc = order.OrderPlacedAtUtc ?? DateTime.MinValue,
             StoreName = order.Store?.Name ?? string.Empty,
             Note = order.Note,
             ItemsTotal = order.ItemsTotal,
-            DeliveryFee = order.Total - order.ItemsTotal,
+            DeliveryFee = order.DeliveryFee,
             Total = order.Total,
             Status = order.OrderStatus.ToString(),
             PaymentMethod = order.PaymentMethod.ToString(),
@@ -317,12 +327,12 @@ public class OrderService : IOrderService
             .IgnoreQueryFilters()
             .Include(o => o.Store)
             .Include(o => o.OrderLines)
-            .Where(o => o.UserID == customerId && !o.IsCart);
+            .Where(o => o.UserID == customerId);
 
         var totalCount = await query.CountAsync();
 
         var orders = await query
-            .OrderByDescending(o => o.OrderPlacedAt)
+            .OrderByDescending(o => o.OrderPlacedAtUtc)
             .ThenByDescending(o => o.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
@@ -330,7 +340,7 @@ public class OrderService : IOrderService
             {
                 OrderId = o.Id,
                 OrderCode = o.OrderCode,
-                PlacedAtUtc = o.OrderPlacedAt ?? DateTime.MinValue,
+                PlacedAtUtc = o.OrderPlacedAtUtc ?? DateTime.MinValue,
                 Status = o.OrderStatus.ToString(),
                 StoreName = o.Store.Name,
                 LineCount = o.OrderLines.Count(ol => !ol.IsDeleted),
@@ -359,7 +369,7 @@ public class OrderService : IOrderService
                     .IgnoreQueryFilters()
                     .Include(o => o.OrderLines)
                         .ThenInclude(ol => ol.OrderProductOptions)
-                    .FirstOrDefaultAsync(o => o.Id == orderId && !o.IsCart);
+                    .FirstOrDefaultAsync(o => o.Id == orderId);
 
                 if (order is null)
                     throw new NotFoundException($"Order {orderId} was not found.");

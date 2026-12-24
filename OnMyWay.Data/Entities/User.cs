@@ -12,4 +12,5 @@ public class User : BaseEntity
 
     public ICollection<UserLocation> UserLocations { get; set; } = new List<UserLocation>();
     public ICollection<Order> Orders { get; set; } = new List<Order>();
+    public Cart? Cart { get; set; }
 }

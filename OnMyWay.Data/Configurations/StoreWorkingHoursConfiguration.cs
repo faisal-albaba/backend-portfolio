@@ -28,11 +28,11 @@ public class StoreWorkingHoursConfiguration : IEntityTypeConfiguration<StoreWork
             .IsRequired();
 
         builder.Property(x => x.OpensAt)
-            .HasColumnType("time")
+            .HasColumnType("time(0)")
             .IsRequired();
 
         builder.Property(x => x.ClosesAt)
-            .HasColumnType("time")
+            .HasColumnType("time(0)")
             .IsRequired();
 
         builder.HasOne(x => x.Store)

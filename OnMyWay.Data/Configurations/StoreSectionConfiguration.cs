@@ -27,6 +27,10 @@ public class StoreSectionConfiguration : IEntityTypeConfiguration<StoreSection>
             .HasColumnType("int")
             .IsRequired();
 
+        builder.Property(x => x.DisplayOrder)
+            .HasColumnType("int")
+            .IsRequired();
+
         builder.HasOne(x => x.Store)
             .WithMany(x => x.StoreSections)
             .HasForeignKey(x => x.StoreID)

@@ -1,13 +1,10 @@
 @baseUrl = http://localhost:5242
-@customerId = 1
-@addressId = 1
 @storeId = 1
-@productId = 1
-@orderId = 2
 @driverId = 1
 
-### Sign up a customer
-POST {{baseUrl}}/Customers/AddCustomer
+### 1. Sign up a customer
+# @name addCustomer
+POST {{baseUrl}}/v1/Customers/AddCustomer
 Content-Type: application/json
 
 {
@@ -18,8 +15,13 @@ Content-Type: application/json
   "gender": 2
 }
 
-### Add an address for them
-POST {{baseUrl}}/Customers/{{customerId}}/addresses
+### 2. Read the created customer (captures id)
+# @name getCustomer
+GET {{addCustomer.response.headers.Location}}
+
+### 3. Add an address for them
+# @name addAddress
+POST {{baseUrl}}/v1/Customers/AddAddress?customerId={{getCustomer.response.body.$.id}}
 Content-Type: application/json
 
 {
@@ -34,60 +36,65 @@ Content-Type: application/json
   "longitude": 35.9106
 }
 
-### Read a store's menu
-GET {{baseUrl}}/Stores/{{storeId}}/menu
+### 4. Read the created address (captures id)
+# @name getAddress
+GET {{addAddress.response.headers.Location}}
 
-### Add three lines to their cart
-POST {{baseUrl}}/Carts/AddLine?customerId={{customerId}}
-Content-Type: application/json
+### 5. Read a store's menu (Cedar Grill House)
+GET {{baseUrl}}/v1/Stores/GetMenu?storeId={{storeId}}
 
-{
-  "productId": 1,
-  "quantity": 2,
-  "optionIds": [],
-  "note": ""
-}
-
-###
-POST {{baseUrl}}/Carts/AddLine?customerId={{customerId}}
-Content-Type: application/json
-
-{
-  "productId": 3,
-  "quantity": 1,
-  "optionIds": [],
-  "note": ""
-}
-
-###
-POST {{baseUrl}}/Carts/AddLine?customerId={{customerId}}
+### 6. Add three lines to their cart (2 with valid option groups, 1 without options)
+POST {{baseUrl}}/v1/Carts/AddLine?customerId={{getCustomer.response.body.$.id}}
 Content-Type: application/json
 
 {
   "productId": 4,
+  "quantity": 2,
+  "optionIds": [2, 4],
+  "note": "Extra dressing please."
+}
+
+###
+POST {{baseUrl}}/v1/Carts/AddLine?customerId={{getCustomer.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "productId": 2,
+  "quantity": 1,
+  "optionIds": [1],
+  "note": ""
+}
+
+###
+POST {{baseUrl}}/v1/Carts/AddLine?customerId={{getCustomer.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "productId": 152,
   "quantity": 3,
   "optionIds": [],
   "note": ""
 }
 
-### Read the cart
-GET {{baseUrl}}/Carts/GetCart?customerId={{customerId}}
+### 7. Read the cart
+GET {{baseUrl}}/v1/Carts/GetCart?customerId={{getCustomer.response.body.$.id}}
 
-### Place the order
-POST {{baseUrl}}/v1/Orders/PlaceOrder?customerId={{customerId}}
+### 8. Place the order
+# @name placeOrder
+POST {{baseUrl}}/v1/Orders/PlaceOrder?customerId={{getCustomer.response.body.$.id}}
 Content-Type: application/json
 
 {
-  "deliveryAddressId": {{addressId}},
+  "deliveryAddressId": {{getAddress.response.body.$.id}},
   "paymentMethod": 1,
-  "note": ""
+  "note": "Please ring the bell twice."
 }
 
-### Read its details 
-GET {{baseUrl}}/v1/Orders/GetOrderDetails?orderId={{orderId}}
+### 9. Read its details
+GET {{baseUrl}}/v1/Orders/GetOrderDetails?orderId={{placeOrder.response.body.$.orderId}}
 
-### Move it to Accepted 
-PUT {{baseUrl}}/v1/Orders/ChangeStatus?orderId={{orderId}}
+### 10. Move it to Accepted
+PUT {{baseUrl}}/v1/Orders/ChangeStatus?orderId={{placeOrder.response.body.$.orderId}}
 Content-Type: application/json
 
 {
@@ -96,8 +103,8 @@ Content-Type: application/json
   "driverId": null
 }
 
-### Move it to Preparing 
-PUT {{baseUrl}}/v1/Orders/ChangeStatus?orderId={{orderId}}
+### 11. Move it to Preparing
+PUT {{baseUrl}}/v1/Orders/ChangeStatus?orderId={{placeOrder.response.body.$.orderId}}
 Content-Type: application/json
 
 {
@@ -106,8 +113,8 @@ Content-Type: application/json
   "driverId": null
 }
 
-### Move it to OutForDelivery with the driver
-PUT {{baseUrl}}/v1/Orders/ChangeStatus?orderId={{orderId}}
+### 12. Move it to OutForDelivery with the driver
+PUT {{baseUrl}}/v1/Orders/ChangeStatus?orderId={{placeOrder.response.body.$.orderId}}
 Content-Type: application/json
 
 {
@@ -116,8 +123,8 @@ Content-Type: application/json
   "driverId": {{driverId}}
 }
 
-### Move it to Delivered
-PUT {{baseUrl}}/v1/Orders/ChangeStatus?orderId={{orderId}}
+### 13. Move it to Delivered
+PUT {{baseUrl}}/v1/Orders/ChangeStatus?orderId={{placeOrder.response.body.$.orderId}}
 Content-Type: application/json
 
 {
@@ -126,14 +133,14 @@ Content-Type: application/json
   "driverId": null
 }
 
-### Read the customer's orders
-GET {{baseUrl}}/v1/Orders/GetOrders?customerId={{customerId}}&page=1&pageSize=20
+### 14. Read the customer's orders
+GET {{baseUrl}}/v1/Orders/GetOrders?customerId={{getCustomer.response.body.$.id}}&page=1&pageSize=20
 
-### Search stores by name
-GET {{baseUrl}}/Stores/SearchStores?name=grill&page=1&pageSize=20
+### 15. Search stores by name
+GET {{baseUrl}}/v1/Stores/SearchStores?name=Cedar&page=1&pageSize=20
 
-### Search products of one store
-GET {{baseUrl}}/v1/Products/SearchProducts?storeId={{storeId}}&text=dish&minPrice=10&maxPrice=30&inStockOnly=true&sortBy=price&descending=true&page=3&pageSize=20
+### 16. Search products of one store
+GET {{baseUrl}}/v1/Products/SearchProducts?storeId={{storeId}}&text=Burger&minPrice=10&maxPrice=30&inStockOnly=true&sortBy=price&descending=true&page=1&pageSize=20
 
-### Store dashboard
-GET {{baseUrl}}/Stores/GetDashboard?storeId={{storeId}}
+### 17. Store dashboard
+GET {{baseUrl}}/v1/Stores/GetDashboard?storeId={{storeId}}
